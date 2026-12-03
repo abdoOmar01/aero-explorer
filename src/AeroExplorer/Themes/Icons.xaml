@@ -1,0 +1,334 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Original vector icons on a 16x16 grid (the app icon uses 32x32).
+         Each starts with a transparent square so they all have identical bounds. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AeroExplorer;component/Themes/Colors.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <RectangleGeometry x:Key="IconBounds16" Rect="0,0,16,16"/>
+
+    <LinearGradientBrush x:Key="IconGoldBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFE89A" Offset="0"/>
+        <GradientStop Color="#F3B83F" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="IconGoldFrontBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFF4C4" Offset="0"/>
+        <GradientStop Color="#F7C553" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="IconGreenBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#9BEA6A" Offset="0"/>
+        <GradientStop Color="#2E9B1A" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="IconBlueBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#7CD0FF" Offset="0"/>
+        <GradientStop Color="#1F7FD8" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="IconRedBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF8A7A" Offset="0"/>
+        <GradientStop Color="#D01E0C" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="IconPaperBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#E4EEF6" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="IconBoardBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E7B47A" Offset="0"/>
+        <GradientStop Color="#B57B3E" Offset="1"/>
+    </LinearGradientBrush>
+
+    <Geometry x:Key="ArrowLeftGeometry">M0,7 L7,0 L7,4.5 L14,4.5 L14,9.5 L7,9.5 L7,14 Z</Geometry>
+    <Geometry x:Key="ArrowRightGeometry">M14,7 L7,0 L7,4.5 L0,4.5 L0,9.5 L7,9.5 L7,14 Z</Geometry>
+    <Geometry x:Key="ChevronRightGeometry">M0,0 L3.5,3.5 L0,7</Geometry>
+
+    <!-- New folder: golden folder with a green plus bubble -->
+    <DrawingImage x:Key="IconNewFolder">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconGoldBrush}" Geometry="M0.5,3 L5.5,3 L7,4.5 L13.5,4.5 L13.5,13 L0.5,13 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#C08A22" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconGoldFrontBrush}" Geometry="M0.5,6.5 L13.5,6.5 L13.5,13 L0.5,13 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#C08A22" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconGreenBrush}">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="12,12" RadiusX="3.6" RadiusY="3.6"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen><Pen Brush="#24770F" Thickness="0.8"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M10,12 L14,12 M12,10 L12,14">
+                    <GeometryDrawing.Pen><Pen Brush="White" Thickness="1.4"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Cut: scissors -->
+    <DrawingImage x:Key="IconCut">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Geometry="M5.6,10.4 L11.5,1.5 M10.4,10.4 L4.5,1.5">
+                    <GeometryDrawing.Pen><Pen Brush="#6C7E8F" Thickness="1.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#33FFFFFF">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="4.3,12.3" RadiusX="2.4" RadiusY="2.4"/>
+                            <EllipseGeometry Center="11.7,12.3" RadiusX="2.4" RadiusY="2.4"/>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen><Pen Brush="#1F6FC4" Thickness="1.5"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Copy: two pages -->
+    <DrawingImage x:Key="IconCopy">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconPaperBrush}" Geometry="M1.5,1.5 L8.5,1.5 L8.5,10.5 L1.5,10.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#7F95A8" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconPaperBrush}" Geometry="M6.5,5.5 L14.5,5.5 L14.5,14.5 L6.5,14.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#4F7FA8" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M8.5,8 L12.5,8 M8.5,10 L12.5,10 M8.5,12 L11.5,12">
+                    <GeometryDrawing.Pen><Pen Brush="#3D8FD6" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Paste: clipboard with a page -->
+    <DrawingImage x:Key="IconPaste">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBoardBrush}" Geometry="M1.5,2.5 L11.5,2.5 L11.5,14.5 L1.5,14.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#8A5A26" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#DDE6EE" Geometry="M4,1 L9,1 L9,4 L4,4 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#6F8193" Thickness="0.8"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconPaperBrush}" Geometry="M6.5,6.5 L14.5,6.5 L14.5,15 L6.5,15 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#4F7FA8" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M8.5,9 L12.5,9 M8.5,11 L12.5,11 M8.5,13 L11.5,13">
+                    <GeometryDrawing.Pen><Pen Brush="#3D8FD6" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Rename: text field with a caret -->
+    <DrawingImage x:Key="IconRename">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconPaperBrush}" Geometry="M0.5,4.5 L15.5,4.5 L15.5,11.5 L0.5,11.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#4F7FA8" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M2.5,8 L8,8">
+                    <GeometryDrawing.Pen><Pen Brush="#3D8FD6" Thickness="2"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M11,2 L11,14 M9.5,2 L12.5,2 M9.5,14 L12.5,14">
+                    <GeometryDrawing.Pen><Pen Brush="#15324B" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Delete: glossy red cross -->
+    <DrawingImage x:Key="IconDelete">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconRedBrush}"
+                                 Geometry="M3.5,1.5 L8,6 L12.5,1.5 L14.5,3.5 L10,8 L14.5,12.5 L12.5,14.5 L8,10 L3.5,14.5 L1.5,12.5 L6,8 L1.5,3.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#9C1608" Thickness="0.7"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#66FFFFFF" Geometry="M3.5,2.4 L8,6.9 L12.5,2.4 L13.6,3.5 L9.1,8 L6.9,8 L2.4,3.5 Z"/>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Details view: rows -->
+    <DrawingImage x:Key="IconDetails">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}" Geometry="M1,2 L4,2 L4,5 L1,5 Z M1,6.5 L4,6.5 L4,9.5 L1,9.5 Z M1,11 L4,11 L4,14 L1,14 Z"/>
+                <GeometryDrawing Geometry="M6,3.5 L15,3.5 M6,8 L15,8 M6,12.5 L15,12.5">
+                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="1.5"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Large icons view: tiles -->
+    <DrawingImage x:Key="IconLargeIcons">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}"
+                                 Geometry="M1,1 L7,1 L7,7 L1,7 Z M9,1 L15,1 L15,7 L9,7 Z M1,9 L7,9 L7,15 L1,15 Z M9,9 L15,9 L15,15 L9,15 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#1960A8" Thickness="0.8"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Hidden items: eye -->
+    <DrawingImage x:Key="IconHidden">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="White" Geometry="M0.8,8 C3.5,3.2 12.5,3.2 15.2,8 C12.5,12.8 3.5,12.8 0.8,8 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#3D6E99" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="2.8" RadiusY="2.8"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#0D2A44">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="1.2" RadiusY="1.2"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Refresh: green circular arrow -->
+    <DrawingImage x:Key="IconRefresh">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Geometry="M13,8 A5,5 0 1 1 9.71,3.3">
+                    <GeometryDrawing.Pen><Pen Brush="#2E9B1A" Thickness="2" StartLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconGreenBrush}" Geometry="M10.6,0.9 L13.1,4.5 L8.8,5.6 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#24770F" Thickness="0.6"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Up: blue arrow -->
+    <DrawingImage x:Key="IconUp">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}" Geometry="M8,1.5 L14,7.5 L10.2,7.5 L10.2,14.5 L5.8,14.5 L5.8,7.5 L2,7.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#13579C" Thickness="0.8"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Search: magnifier -->
+    <DrawingImage x:Key="IconSearch">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Geometry="M10,10 L14.5,14.5">
+                    <GeometryDrawing.Pen><Pen Brush="#3A5F80" Thickness="2.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#4DBFE8FF">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="6.5,6.5" RadiusX="4.6" RadiusY="4.6"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen><Pen Brush="#3A6E9E" Thickness="1.6"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Quick access: gold star -->
+    <DrawingImage x:Key="IconQuickAccess">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconGoldBrush}"
+                                 Geometry="M8,0.8 L10,5.5 L15,5.8 L11.1,9 L12.4,14 L8,11.2 L3.6,14 L4.9,9 L1,5.8 L6,5.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#C08A22" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Warning triangle for the info bar -->
+    <DrawingImage x:Key="IconWarning">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconGoldBrush}" Geometry="M8,1 L15.5,14.5 L0.5,14.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#B07A12" Thickness="1" LineJoin="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M8,5.5 L8,10 M8,11.8 L8,12.6">
+                    <GeometryDrawing.Pen><Pen Brush="#3A2A05" Thickness="1.6" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- App icon (32x32): an aqua bubble holding a golden folder -->
+    <DrawingImage x:Key="IconApp">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent">
+                    <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,32,32"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <RadialGradientBrush GradientOrigin="0.5,0.9" Center="0.5,0.7" RadiusX="0.75" RadiusY="0.75">
+                            <GradientStop Color="#9BF0FF" Offset="0"/>
+                            <GradientStop Color="#27A8E8" Offset="0.55"/>
+                            <GradientStop Color="#0B5BB0" Offset="1"/>
+                        </RadialGradientBrush>
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="16,16" RadiusX="15" RadiusY="15"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen><Pen Brush="#0A4C92" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconGoldBrush}" Geometry="M7,11 L13,11 L15,13 L25,13 L25,23 L7,23 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#A87618" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconGoldFrontBrush}" Geometry="M7,15.5 L25,15.5 L25,23 L7,23 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#A87618" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#E6FFFFFF" Offset="0"/>
+                            <GradientStop Color="#10FFFFFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="16,8.5" RadiusX="11" RadiusY="6.5"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Decorative bubble (100x100) -->
+    <DrawingImage x:Key="BubbleImage">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="{StaticResource BubbleRimBrush}">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="50,50" RadiusX="50" RadiusY="50"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource BubbleShineBrush}">
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="36,27" RadiusX="21" RadiusY="11">
+                            <EllipseGeometry.Transform><RotateTransform Angle="-35" CenterX="36" CenterY="27"/></EllipseGeometry.Transform>
+                        </EllipseGeometry>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#40FFFFFF">
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="66,78" RadiusX="11" RadiusY="5">
+                            <EllipseGeometry.Transform><RotateTransform Angle="-35" CenterX="66" CenterY="78"/></EllipseGeometry.Transform>
+                        </EllipseGeometry>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+</ResourceDictionary>

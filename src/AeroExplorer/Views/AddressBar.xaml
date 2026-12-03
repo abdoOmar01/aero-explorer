@@ -1,0 +1,54 @@
+<UserControl x:Class="AeroExplorer.Views.AddressBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Border x:Name="Glow" CornerRadius="6" Margin="-2" Background="#8000B4D8" Opacity="0">
+            <Border.Effect>
+                <BlurEffect Radius="5"/>
+            </Border.Effect>
+        </Border>
+        <Border x:Name="Frame" CornerRadius="4" BorderThickness="1" BorderBrush="#8DB6D3" Background="#F2FFFFFF"
+                MouseLeftButtonDown="OnBarMouseDown" Cursor="IBeam">
+            <Grid>
+                <Border CornerRadius="3,3,0,0" Height="5" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#22104E80" Offset="0"/>
+                            <GradientStop Color="#00104E80" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+
+                <!-- Breadcrumb mode -->
+                <DockPanel x:Name="CrumbPanel" LastChildFill="True">
+                    <Image DockPanel.Dock="Left" Source="{Binding CurrentIcon}" Width="16" Height="16" Margin="6,0,2,0"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <ScrollViewer x:Name="CrumbScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                  ScrollChanged="OnCrumbScrollChanged" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Breadcrumbs}" Focusable="False" VerticalAlignment="Center" Cursor="Arrow">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource CrumbButton}" Click="OnCrumbClick" ToolTip="{Binding Path}">
+                                            <TextBlock Text="{Binding Name}"/>
+                                        </Button>
+                                        <Button Style="{StaticResource CrumbChevron}" Click="OnChevronClick"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+
+                <!-- Edit mode -->
+                <TextBox x:Name="PathBox" Style="{StaticResource BareTextBox}" Visibility="Collapsed"
+                         PreviewKeyDown="OnPathKeyDown" LostKeyboardFocus="OnPathLostFocus"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

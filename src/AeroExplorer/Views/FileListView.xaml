@@ -1,0 +1,88 @@
+<UserControl x:Class="AeroExplorer.Views.FileListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AeroExplorer.Controls">
+    <UserControl.Resources>
+        <!-- Item styles with the event handlers this view needs -->
+        <Style x:Key="DetailsItem" TargetType="ListViewItem" BasedOn="{StaticResource AeroDetailsItem}">
+            <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick"/>
+        </Style>
+        <Style x:Key="TileItem" TargetType="ListViewItem" BasedOn="{StaticResource AeroTileItem}">
+            <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick"/>
+        </Style>
+
+        <DataTemplate x:Key="NameCell">
+            <Grid Margin="-2,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                <TextBox Grid.Column="1" Style="{StaticResource RenameTextBox}" Margin="-2,0,0,0"
+                         Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
+                         IsVisibleChanged="OnRenameBoxVisibleChanged"
+                         PreviewKeyDown="OnRenameKeyDown"
+                         LostKeyboardFocus="OnRenameLostFocus"/>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SizeCell">
+            <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" Foreground="{StaticResource SubtleTextBrush}"/>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TileTemplate">
+            <StackPanel>
+                <Grid Width="96" Height="80">
+                    <!-- Small shell icon until the thumbnail arrives -->
+                    <Image Source="{Binding Icon}" Width="32" Height="32" VerticalAlignment="Center"
+                           Visibility="{Binding HasThumbnail, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" VerticalAlignment="Bottom"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                    <TextBlock Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               MaxHeight="32" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                    <TextBox Style="{StaticResource RenameTextBox}" TextAlignment="Center" TextWrapping="Wrap"
+                             Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
+                             IsVisibleChanged="OnRenameBoxVisibleChanged"
+                             PreviewKeyDown="OnRenameKeyDown"
+                             LostKeyboardFocus="OnRenameLostFocus"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <ListView x:Name="DetailsList" ItemsSource="{Binding Items}"
+                  Style="{StaticResource AeroListView}" ItemContainerStyle="{StaticResource DetailsItem}"
+                  VirtualizingPanel.ScrollUnit="Pixel"
+                  Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=Details}"
+                  SelectionChanged="OnSelectionChanged" KeyDown="OnListKeyDown">
+            <ListView.View>
+                <GridView ColumnHeaderContainerStyle="{StaticResource AeroColumnHeader}">
+                    <GridViewColumn x:Name="NameColumn" Header="Name" Width="330" CellTemplate="{StaticResource NameCell}"/>
+                    <GridViewColumn x:Name="ModifiedColumn" Header="Date modified" Width="150" DisplayMemberBinding="{Binding ModifiedText}"/>
+                    <GridViewColumn x:Name="TypeColumn" Header="Type" Width="170" DisplayMemberBinding="{Binding TypeName}"/>
+                    <GridViewColumn x:Name="SizeColumn" Header="Size" Width="150" CellTemplate="{StaticResource SizeCell}"/>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <ListView x:Name="IconsList" ItemsSource="{Binding Items}"
+                  Style="{StaticResource AeroListView}" ItemContainerStyle="{StaticResource TileItem}"
+                  ItemTemplate="{StaticResource TileTemplate}"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                  Padding="4"
+                  Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=LargeIcons}"
+                  SelectionChanged="OnSelectionChanged" KeyDown="OnListKeyDown">
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <controls:VirtualizingWrapPanel ItemWidth="112" ItemHeight="132"/>
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+        </ListView>
+    </Grid>
+</UserControl>
