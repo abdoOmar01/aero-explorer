@@ -4,6 +4,7 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/AeroExplorer;component/Themes/Colors.xaml"/>
         <ResourceDictionary Source="/AeroExplorer;component/Themes/Icons.xaml"/>
+        <ResourceDictionary Source="/AeroExplorer;component/Themes/Folders.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
     <!-- =====================================================================================
@@ -11,7 +12,7 @@
          The shadow lives in its own element so content changes never re-render the blur.
          ===================================================================================== -->
     <Style x:Key="GlassCard" TargetType="ContentControl">
-        <Setter Property="Background" Value="{StaticResource GlassPanelBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource GlassPanelBrush}"/>
         <Setter Property="BorderBrush" Value="{StaticResource GlassBorderBrush}"/>
         <Setter Property="Padding" Value="3"/>
         <Setter Property="Focusable" Value="False"/>
@@ -35,11 +36,11 @@
     </Style>
 
     <Style x:Key="ContentCard" TargetType="ContentControl" BasedOn="{StaticResource GlassCard}">
-        <Setter Property="Background" Value="{StaticResource ContentPanelBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ContentPanelBrush}"/>
     </Style>
 
     <Style x:Key="GlossBar" TargetType="ContentControl" BasedOn="{StaticResource GlassCard}">
-        <Setter Property="Background" Value="{StaticResource GlossBarBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource GlossBarBrush}"/>
         <Setter Property="Padding" Value="4,3"/>
     </Style>
 
@@ -468,6 +469,7 @@
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="SelectionMode" Value="Extended"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
         <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
@@ -727,6 +729,384 @@
                 <Setter Property="FontStyle" Value="Italic"/>
             </DataTrigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- =====================================================================================
+         Context menus: a frosted glass panel with glossy aqua highlights
+         ===================================================================================== -->
+    <LinearGradientBrush x:Key="MenuBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F7FFFFFF" Offset="0"/>
+        <GradientStop Color="#F2F4FAFE" Offset="0.5"/>
+        <GradientStop Color="#EEE6F3FC" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MenuSheenBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#A0FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MenuHighlightBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EAF8FF" Offset="0"/>
+        <GradientStop Color="#CDEEFD" Offset="0.48"/>
+        <GradientStop Color="#A9DEF8" Offset="0.5"/>
+        <GradientStop Color="#C6EBFC" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- The panel shared by context menus and their submenus (with room for its shadow). -->
+    <ControlTemplate x:Key="MenuPanelTemplate" TargetType="ContentControl">
+        <Grid Margin="2,2,10,10">
+            <Border CornerRadius="8" Background="#50124E80" Margin="1,3,-3,-4">
+                <Border.Effect>
+                    <BlurEffect Radius="9"/>
+                </Border.Effect>
+            </Border>
+            <Border CornerRadius="8" Background="{StaticResource MenuBrush}" BorderBrush="#9A5E9FCB" BorderThickness="1">
+                <Grid>
+                    <Border CornerRadius="7,7,0,0" Height="22" VerticalAlignment="Top" Background="{StaticResource MenuSheenBrush}"/>
+                    <Border CornerRadius="7" BorderBrush="#E6FFFFFF" BorderThickness="1"/>
+                    <ContentPresenter Margin="3"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </ControlTemplate>
+
+    <Style TargetType="ContextMenu">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="HasDropShadow" Value="False"/>
+        <Setter Property="Grid.IsSharedSizeScope" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <ContentControl Template="{StaticResource MenuPanelTemplate}" Focusable="False">
+                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      MaxHeight="{TemplateBinding MaxHeight}" Focusable="False">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" Grid.IsSharedSizeScope="True" MinWidth="190"/>
+                        </ScrollViewer>
+                    </ContentControl>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <StackPanel Margin="32,3,6,3">
+                        <Rectangle Height="1">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#40669CC4" Offset="0"/>
+                                    <GradientStop Color="#A0669CC4" Offset="0.3"/>
+                                    <GradientStop Color="#20669CC4" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <Rectangle Height="1" Fill="#E6FFFFFF"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Grid SnapsToDevicePixels="True" Background="Transparent">
+                        <Border x:Name="Bd" CornerRadius="4" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"/>
+                        <Border x:Name="Shine" CornerRadius="3" Margin="1" BorderThickness="1" BorderBrush="Transparent"/>
+                        <Grid Margin="3,0,4,0" MinHeight="25">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="MenuGesture"/>
+                                <ColumnDefinition Width="14"/>
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter x:Name="IconHost" ContentSource="Icon" Width="16" Height="16"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border x:Name="CheckBubble" Width="18" Height="18" CornerRadius="9" Visibility="Collapsed"
+                                    Background="{StaticResource ButtonHoverBrush}" BorderBrush="#3796D3" BorderThickness="1">
+                                <Path Data="M0,3.5 L2.8,6.3 L7.5,0.5" Stroke="#14558C" StrokeThickness="1.6" Width="8" Height="7"
+                                      Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Border>
+                            <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                                              VerticalAlignment="Center" Margin="6,0,18,0"/>
+                            <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{StaticResource SubtleTextBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Path x:Name="Arrow" Grid.Column="3" Data="M0,0 L4,4 L0,8 Z" Fill="#3E5F7C"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </Grid>
+                        <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="-3" VerticalOffset="-6"
+                               IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                               AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                            <ContentControl Template="{StaticResource MenuPanelTemplate}" Focusable="False">
+                                <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                              MaxHeight="520" Focusable="False">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle"
+                                                    Grid.IsSharedSizeScope="True" MinWidth="160"/>
+                                </ScrollViewer>
+                            </ContentControl>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="CheckBubble" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource MenuHighlightBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#6FBDE8"/>
+                            <Setter TargetName="Shine" Property="BorderBrush" Value="#C8FFFFFF"/>
+                            <Setter TargetName="Arrow" Property="Fill" Value="#1E78B8"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- =====================================================================================
+         Settings: toggle switch and slider
+         ===================================================================================== -->
+    <Style x:Key="AeroSwitch" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent">
+                        <Grid DockPanel.Dock="Right" Width="40" Height="20" Margin="12,0,0,0">
+                            <Border x:Name="Track" CornerRadius="10" BorderThickness="1" BorderBrush="#8DB6D3" Background="{StaticResource ButtonNormalBrush}"/>
+                            <Border CornerRadius="9" Margin="1" Height="8" VerticalAlignment="Top" Background="#70FFFFFF"/>
+                            <Grid x:Name="Knob" Width="16" Height="16" HorizontalAlignment="Left" Margin="2,0">
+                                <Ellipse Fill="{StaticResource OrbDisabledBrush}" Stroke="#6F8DA6" StrokeThickness="1"/>
+                                <Ellipse Margin="3,1,3,7" Fill="{StaticResource OrbShineBrush}"/>
+                            </Grid>
+                        </Grid>
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource OrbBrush}"/>
+                            <Setter TargetName="Track" Property="BorderBrush" Value="#0C4A8C"/>
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="#3796D3"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SliderRepeat" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="AeroSlider" TargetType="Slider">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Height="22">
+                        <Border Height="6" CornerRadius="3" BorderThickness="1" BorderBrush="#8DB6D3" Background="#D6E9F5"/>
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource SliderRepeat}" Command="Slider.DecreaseLarge"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource SliderRepeat}" Command="Slider.IncreaseLarge"/>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="18" Height="18">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Grid>
+                                                <Ellipse Fill="{StaticResource OrbBrush}" Stroke="#0C4A8C" StrokeThickness="1"/>
+                                                <Ellipse Margin="3,1.5,3,8" Fill="{StaticResource OrbShineBrush}"/>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Popup panel for settings -->
+    <Style x:Key="PopupPanel" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template" Value="{StaticResource MenuPanelTemplate}"/>
+    </Style>
+
+    <!-- =====================================================================================
+         Tabs (title bar)
+         ===================================================================================== -->
+    <LinearGradientBrush x:Key="TabActiveBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FAFFFFFF" Offset="0"/>
+        <GradientStop Color="#F0EEF8FE" Offset="0.5"/>
+        <GradientStop Color="#EBE2F3FD" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TabInactiveBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#80FFFFFF" Offset="0"/>
+        <GradientStop Color="#48FFFFFF" Offset="0.5"/>
+        <GradientStop Color="#30E6F6FF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TabHoverBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#C0FFFFFF" Offset="0"/>
+        <GradientStop Color="#88FFFFFF" Offset="0.5"/>
+        <GradientStop Color="#70E6F6FF" Offset="1"/>
+    </LinearGradientBrush>
+
+    <Style x:Key="TabStrip" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <ItemsPresenter/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="TabCloseButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Width" Value="18"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="Foreground" Value="#4A6A85"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="Bubble" Fill="{StaticResource CloseBrush}" Stroke="#8E2414" StrokeThickness="0.8" Opacity="0"/>
+                        <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="8" Foreground="{TemplateBinding Foreground}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bubble" Property="Opacity" Value="1"/>
+                            <Setter Property="Foreground" Value="White"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="TabStripItem" TargetType="ListBoxItem">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="Height" Value="31"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+        <Setter Property="ToolTip" Value="{Binding CurrentPath}"/>
+        <Setter Property="ToolTipService.InitialShowDelay" Value="900"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid Margin="0,0,3,0">
+                        <Border x:Name="Glow" CornerRadius="9,9,0,0" Margin="-2,-2,-2,0" Background="#7000C8F0" Opacity="0">
+                            <Border.Effect>
+                                <BlurEffect Radius="6"/>
+                            </Border.Effect>
+                        </Border>
+                        <Border x:Name="Bd" CornerRadius="8,8,0,0" BorderThickness="1,1,1,0"
+                                Background="{DynamicResource TabInactiveBrush}" BorderBrush="#8CFFFFFF">
+                            <Border x:Name="Shine" CornerRadius="7,7,0,0" BorderThickness="1,1,1,0" BorderBrush="#66FFFFFF">
+                                <DockPanel Margin="9,0,4,0">
+                                    <Button x:Name="Close" DockPanel.Dock="Right" Style="{StaticResource TabCloseButton}" Visibility="Hidden"
+                                            Command="{Binding Main.CloseTabCommand}" CommandParameter="{Binding}" ToolTip="Close tab (Ctrl+W)"/>
+                                    <Image Source="{Binding CurrentIcon}" Width="16" Height="16" Margin="0,0,6,0"
+                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <TextBlock Text="{Binding CurrentName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource TabHoverBrush}"/>
+                            <Setter TargetName="Close" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabActiveBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource GlassBorderBrush}"/>
+                            <Setter TargetName="Shine" Property="BorderBrush" Value="#E6FFFFFF"/>
+                            <Setter TargetName="Close" Property="Visibility" Value="Visible"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                            <Setter TargetName="Glow" Property="Opacity" Value="1"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NewTabButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Width" Value="26"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Margin" Value="2,0,0,2"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Bd" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"/>
+                        <Path Data="M5,0 L5,10 M0,5 L10,5" Stroke="#1F5E8E" StrokeThickness="1.6" Width="10" Height="10"
+                              HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path.Effect>
+                                <DropShadowEffect Color="White" BlurRadius="6" ShadowDepth="0" Opacity="1"/>
+                            </Path.Effect>
+                        </Path>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource TabHoverBrush}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#B3FFFFFF"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ButtonPressedBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- =====================================================================================

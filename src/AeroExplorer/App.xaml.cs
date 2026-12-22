@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 using AeroExplorer.Services;
 using AeroExplorer.ViewModels;
@@ -8,14 +8,15 @@ namespace AeroExplorer;
 public partial class App : Application
 {
     /// <summary>
-    /// Usage: AeroExplorer.exe [folder] [--view details|icons]
+    /// Usage: AeroExplorer.exe [folder ...] [--view details|icons]   (each folder opens in its own tab)
     /// </summary>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
+        FolderIcons.Initialize();
 
-        string? startPath = null;
+        var startPaths = new List<string>();
         ViewMode? view = null;
         for (int i = 0; i < e.Args.Length; i++)
         {
@@ -28,11 +29,11 @@ public partial class App : Application
             }
             else if (!arg.StartsWith("--"))
             {
-                startPath = arg;
+                startPaths.Add(arg);
             }
         }
 
-        var window = new MainWindow(AppSettings.Load(), startPath, view);
+        var window = new MainWindow(AppSettings.Load(), startPaths, view);
         MainWindow = window;
         window.Show();
     }

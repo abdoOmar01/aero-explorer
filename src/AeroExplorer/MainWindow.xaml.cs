@@ -1,5 +1,6 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -7,7 +8,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AeroExplorer.Interop;
 using AeroExplorer.Services;
+using System.Windows.Threading;
 using AeroExplorer.ViewModels;
+using AeroExplorer.Views;
 
 namespace AeroExplorer;
 
@@ -15,19 +18,36 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
     private readonly AppSettings _settings;
-    private readonly string? _startPath;
+    private readonly IReadOnlyList<string> _startPaths;
 
-    public MainWindow(AppSettings settings, string? startPath, ViewMode? forcedView)
+    private readonly bool _adoptedTabs;
+    private bool _openSettingsOnLoad;
+
+    public MainWindow(AppSettings settings, IReadOnlyList<string> startPaths, ViewMode? forcedView)
+        : this(settings, startPaths, new MainViewModel
+        {
+            ShowHidden = settings.ShowHidden,
+            DefaultViewMode = forcedView ?? settings.ViewMode,
+            GlassEnabled = settings.GlassEnabled,
+            GlassAmount = Math.Clamp(settings.GlassAmount, 0, 1),
+            GlassBlur = settings.GlassBlur,
+        }, adoptedTabs: false)
+    {
+    }
+
+    /// <summary>A window for an existing set of tabs (used when glass is switched on or off).</summary>
+    private MainWindow(AppSettings settings, IReadOnlyList<string> startPaths, MainViewModel vm, bool adoptedTabs)
     {
         InitializeComponent();
         _settings = settings;
-        _startPath = startPath;
+        _startPaths = startPaths;
+        _adoptedTabs = adoptedTabs;
+        _vm = vm;
+        GlassEffect.PrepareWindow(this, vm.GlassEnabled);
 
-        _vm = new MainViewModel
-        {
-            ShowHidden = settings.ShowHidden,
-            ViewMode = forcedView ?? settings.ViewMode,
-        };
+        _vm.LastTabClosed += OnLastTabClosed;
+        _vm.PropertyChanged += OnMainVmPropertyChanged;
+        Closed += OnWindowClosed;
         DataContext = _vm;
 
         RestorePlacement();
@@ -36,7 +56,22 @@ public partial class MainWindow : Window
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         StateChanged += (_, _) => UpdateMaximizedLayout();
+        SizeChanged += (_, _) => UpdateMaximizedLayout();
+        DpiChanged += (_, _) => UpdateMaximizedLayout();
         KeyDown += OnWindowKeyDown;
+        PreviewKeyDown += OnWindowPreviewKeyDown;
+        TabStrip.PreviewMouseDown += OnTabStripMouseDown;
+        TabStrip.AllowDrop = true;
+        TabStrip.DragEnter += OnTabDragOver;
+        TabStrip.DragOver += OnTabDragOver;
+        TabStrip.DragLeave += (_, _) => SetDragOverTab(null);
+        TabStrip.Drop += OnTabDrop;
+        _tabHoverTimer.Tick += (_, _) =>
+        {
+            // Hovering a tab while dragging files switches to it, so they can be dropped inside.
+            _tabHoverTimer.Stop();
+            if (_dragOverTab != null) _vm.SelectedTab = _dragOverTab;
+        };
         Closing += OnClosing;
         AddressBar.Submitted += (_, _) => FileList.FocusList();
     }
@@ -44,7 +79,19 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         UpdateMaximizedLayout();
-        await _vm.InitializeAsync(_startPath ?? _settings.LastPath);
+        if (_openSettingsOnLoad) SettingsPopup.IsOpen = true;
+        if (_adoptedTabs)
+        {
+            FileList.FocusList();
+            return;
+        }
+        // Folders on the command line open on their own; otherwise the last session's tabs come back.
+        bool fromCommandLine = _startPaths.Count > 0;
+        var paths = new List<string?>();
+        if (fromCommandLine) paths.AddRange(_startPaths);
+        else if (_settings.TabPaths is { Count: > 0 } saved) paths.AddRange(saved);
+        else paths.Add(_settings.LastPath);
+        await _vm.InitializeAsync(paths, fromCommandLine ? 0 : _settings.SelectedTabIndex);
         FileList.FocusList();
     }
 
@@ -57,10 +104,60 @@ public partial class MainWindow : Window
         // Rounded corners on Windows 11 (ignored on Windows 10).
         int preference = NativeMethods.DWMWCP_ROUND;
         NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
+        ApplyGlass();
     }
 
-    private static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private void ApplyGlass() => GlassEffect.Apply(this, Backdrop, _vm.GlassAmount, _vm.GlassBlur);
+
+    private void OnMainVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        switch (e.PropertyName)
+        {
+            case nameof(MainViewModel.GlassEnabled) when GlassEffect.NeedsReopen(this, _vm.GlassEnabled):
+                // Let the switch finish its click before the window is replaced.
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, ReopenWindow);
+                break;
+            case nameof(MainViewModel.GlassAmount) or nameof(MainViewModel.GlassBlur):
+                ApplyGlass();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// A window can only be made see-through (or opaque again) when it's created, so glass on/off
+    /// opens a new window in the same place with the same tabs, and closes this one.
+    /// </summary>
+    private void ReopenWindow()
+    {
+        if (!IsLoaded || !GlassEffect.NeedsReopen(this, _vm.GlassEnabled)) return;
+        SaveSettings();
+        var next = new MainWindow(_settings, [], _vm, adoptedTabs: true) { _openSettingsOnLoad = true };
+        Application.Current.MainWindow = next;
+        next.Show();
+        next.Activate();
+        _handedOver = true;
+        Close();
+    }
+
+    private bool _handedOver;
+
+    private void OnLastTabClosed(object? sender, EventArgs e) => Close();
+
+    private void OnWindowClosed(object? sender, EventArgs e)
+    {
+        // The tabs live on in the new window (or the app is exiting): let go of them.
+        _vm.LastTabClosed -= OnLastTabClosed;
+        _vm.PropertyChanged -= OnMainVmPropertyChanged;
+        DataContext = null;
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        // Maximized, the window fills exactly the work area (instead of hanging over the screen
+        // edges, which Windows does for framed windows), the same with and without glass.
+        if (msg == NativeMethods.WM_GETMINMAXINFO)
+            GlassEffect.FitMaximizedToWorkArea(hwnd, lParam);
+
         // Owner-drawn submenus of the shell context menu (Send to, Open with...) need these messages.
         if (ShellContextMenuService.HandleWindowMessage(msg, wParam, lParam, out IntPtr result))
         {
@@ -96,8 +193,11 @@ public partial class MainWindow : Window
     private void UpdateMaximizedLayout()
     {
         bool maximized = WindowState == WindowState.Maximized;
-        // A maximized chromeless window hangs over the screen edges by the resize border.
-        RootGrid.Margin = maximized ? SystemParameters.WindowResizeBorderThickness : new Thickness(0);
+        // Keep the content inside the screen if Windows lets the maximized window hang over its
+        // edges, so both appearances line up the same way.
+        RootGrid.Margin = maximized ? GlassEffect.MaximizedOverhang(this) : new Thickness(0);
+        // A see-through window has no system shadow, so it gets a thin edge while floating.
+        BorderThickness = AllowsTransparency && !maximized ? new Thickness(1) : new Thickness(0);
         MaxButton.Content = maximized ? "" : "";
         MaxButton.ToolTip = maximized ? "Restore Down" : "Maximize";
     }
@@ -114,25 +214,25 @@ public partial class MainWindow : Window
         switch (key)
         {
             case Key.Left when mods == ModifierKeys.Alt:
-                Run(_vm.GoBackCommand);
+                Run(Tab?.GoBackCommand);
                 break;
             case Key.Right when mods == ModifierKeys.Alt:
-                Run(_vm.GoForwardCommand);
+                Run(Tab?.GoForwardCommand);
                 break;
             case Key.Up when mods == ModifierKeys.Alt:
-                Run(_vm.GoUpCommand);
+                Run(Tab?.GoUpCommand);
                 break;
             case Key.BrowserBack:
-                Run(_vm.GoBackCommand);
+                Run(Tab?.GoBackCommand);
                 break;
             case Key.BrowserForward:
-                Run(_vm.GoForwardCommand);
+                Run(Tab?.GoForwardCommand);
                 break;
             case Key.Back when !typing:
-                Run(_vm.GoBackCommand);
+                Run(Tab?.GoBackCommand);
                 break;
             case Key.F5:
-                Run(_vm.RefreshCommand);
+                Run(Tab?.RefreshCommand);
                 break;
             case Key.L when mods == ModifierKeys.Control:
             case Key.D when mods == ModifierKeys.Alt:
@@ -146,25 +246,28 @@ public partial class MainWindow : Window
                 SearchBox.SelectAll();
                 break;
             case Key.N when mods == (ModifierKeys.Control | ModifierKeys.Shift):
-                Run(_vm.NewFolderCommand);
+                Run(Tab?.NewFolderCommand);
                 break;
             case Key.C when mods == ModifierKeys.Control && !typing:
-                Run(_vm.CopyCommand);
+                Run(Tab?.CopyCommand);
                 break;
             case Key.X when mods == ModifierKeys.Control && !typing:
-                Run(_vm.CutCommand);
+                Run(Tab?.CutCommand);
                 break;
             case Key.V when mods == ModifierKeys.Control && !typing:
-                Run(_vm.PasteCommand);
+                Run(Tab?.PasteCommand);
                 break;
             case Key.Delete when !typing && mods == ModifierKeys.Shift:
-                Run(_vm.DeletePermanentlyCommand);
+                Run(Tab?.DeletePermanentlyCommand);
                 break;
             case Key.Delete when !typing && mods == ModifierKeys.None:
-                Run(_vm.DeleteCommand);
+                Run(Tab?.DeleteCommand);
                 break;
             case Key.F2 when !typing:
-                Run(_vm.RenameCommand);
+                Run(Tab?.RenameCommand);
+                break;
+            case Key.Enter when mods == ModifierKeys.Alt && !typing && Tab is { } tab:
+                tab.ShowProperties(tab.SelectedItems.Count > 0 ? tab.SelectedItems.Select(i => i.FullPath).ToList() : [tab.CurrentPath]);
                 break;
             default:
                 e.Handled = false;
@@ -176,7 +279,7 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Escape)
         {
-            _vm.SearchText = "";
+            if (Tab != null) Tab.SearchText = "";
             FileList.FocusList();
             e.Handled = true;
         }
@@ -187,9 +290,90 @@ public partial class MainWindow : Window
         }
     }
 
-    private static void Run(ICommand command)
+    private TabViewModel? Tab => _vm.SelectedTab;
+
+    private static void Run(ICommand? command)
     {
-        if (command.CanExecute(null)) command.Execute(null);
+        if (command != null && command.CanExecute(null)) command.Execute(null);
+    }
+
+    /// <summary>Tab shortcuts, in preview so Ctrl+Tab isn't taken for focus navigation first.</summary>
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        ModifierKeys mods = Keyboard.Modifiers;
+        if (mods.HasFlag(ModifierKeys.Alt)) return;
+
+        if (e.Key == Key.Tab && mods.HasFlag(ModifierKeys.Control))
+        {
+            Run(mods.HasFlag(ModifierKeys.Shift) ? _vm.PreviousTabCommand : _vm.NextTabCommand);
+            e.Handled = true;
+        }
+        else if (mods == ModifierKeys.Control && e.Key is Key.T or Key.W or (>= Key.D1 and <= Key.D9))
+        {
+            if (e.Key == Key.T) Run(_vm.NewTabCommand);
+            else if (e.Key == Key.W) Run(_vm.CloseTabCommand);
+            else _vm.SelectTabAt(e.Key == Key.D9 ? _vm.Tabs.Count - 1 : e.Key - Key.D1);
+            e.Handled = true;
+        }
+    }
+
+    private readonly DispatcherTimer _tabHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
+    private TabViewModel? _dragOverTab;
+
+    private static TabViewModel? TabAt(RoutedEventArgs e)
+    {
+        var node = e.OriginalSource as DependencyObject;
+        while (node != null && node is not ListBoxItem) node = VisualTreeHelper.GetParent(node);
+        return (node as ListBoxItem)?.DataContext as TabViewModel;
+    }
+
+    private void OnTabDragOver(object sender, DragEventArgs e)
+    {
+        var tab = TabAt(e);
+        SetDragOverTab(tab);
+        var effect = FileDrop.Preview(e, tab is { } t && t.CanCreateHere() ? t.CurrentPath : null);
+        if (tab != null) tab.IsDropTarget = effect != DragDropEffects.None;
+    }
+
+    private void OnTabDrop(object sender, DragEventArgs e)
+    {
+        var tab = TabAt(e);
+        SetDragOverTab(null);
+        FileDrop.Drop(_vm, e, tab is { } t && t.CanCreateHere() ? t.CurrentPath : null);
+    }
+
+    private void SetDragOverTab(TabViewModel? tab)
+    {
+        if (_dragOverTab == tab) return;
+        if (_dragOverTab != null) _dragOverTab.IsDropTarget = false;
+        _dragOverTab = tab;
+        _tabHoverTimer.Stop();
+        if (tab != null && tab != _vm.SelectedTab) _tabHoverTimer.Start();
+    }
+
+    private void OnTabStripMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var node = e.OriginalSource as DependencyObject;
+        bool onButton = false;
+        while (node != null && node is not ListBoxItem)
+        {
+            onButton |= node is ButtonBase;
+            node = VisualTreeHelper.GetParent(node);
+        }
+        if (node is not ListBoxItem { DataContext: TabViewModel tab }) return;
+
+        if (e.ChangedButton == MouseButton.Middle)
+        {
+            _vm.CloseTabCommand.Execute(tab);
+            e.Handled = true;
+        }
+        else if (e.ChangedButton == MouseButton.Left && !onButton)
+        {
+            // Tabs don't take keyboard focus (it stays in the file list), and a list item that
+            // can't take focus doesn't select itself when clicked, so select it here.
+            _vm.SelectedTab = tab;
+            e.Handled = true;
+        }
     }
 
     // ---- Settings ----------------------------------------------------------------------------
@@ -220,6 +404,11 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (!_handedOver) SaveSettings();
+    }
+
+    private void SaveSettings()
+    {
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
         _settings.Left = bounds.Left;
         _settings.Top = bounds.Top;
@@ -227,9 +416,15 @@ public partial class MainWindow : Window
         _settings.Height = bounds.Height;
         _settings.Maximized = WindowState == WindowState.Maximized;
         _settings.SidebarWidth = SidebarColumn.ActualWidth;
-        _settings.LastPath = string.IsNullOrEmpty(_vm.CurrentPath) ? null : _vm.CurrentPath;
-        _settings.ViewMode = _vm.ViewMode;
+        var tabPaths = _vm.Tabs.Select(t => t.CurrentPath).Where(p => !string.IsNullOrEmpty(p)).ToList();
+        _settings.TabPaths = tabPaths;
+        _settings.SelectedTabIndex = Tab != null ? Math.Max(0, _vm.Tabs.IndexOf(Tab)) : 0;
+        _settings.LastPath = Tab?.CurrentPath is { Length: > 0 } current ? current : null;
+        _settings.ViewMode = Tab?.ViewMode ?? _vm.DefaultViewMode;
         _settings.ShowHidden = _vm.ShowHidden;
+        _settings.GlassEnabled = _vm.GlassEnabled;
+        _settings.GlassAmount = _vm.GlassAmount;
+        _settings.GlassBlur = _vm.GlassBlur;
         _settings.Save();
     }
 }

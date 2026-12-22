@@ -21,7 +21,7 @@ public partial class AddressBar : UserControl
         _normalBorder = Frame.BorderBrush;
     }
 
-    private MainViewModel? Vm => DataContext as MainViewModel;
+    private TabViewModel? Vm => DataContext as TabViewModel;
 
     /// <summary>Raised after a path was submitted, so the window can hand focus back to the file list.</summary>
     public event EventHandler? Submitted;
@@ -86,6 +86,16 @@ public partial class AddressBar : UserControl
     {
         if ((sender as FrameworkElement)?.DataContext is BreadcrumbSegment segment && Vm != null)
             _ = Vm.NavigateAsync(segment.Path);
+    }
+
+    // Files can be dropped on any folder of the path.
+    private void OnCrumbDragOver(object sender, DragEventArgs e) =>
+        FileDrop.Preview(e, ((sender as FrameworkElement)?.DataContext as BreadcrumbSegment)?.Path);
+
+    private void OnCrumbDrop(object sender, DragEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is BreadcrumbSegment segment && Vm != null)
+            FileDrop.Drop(Vm.Main, e, segment.Path);
     }
 
     private void OnChevronClick(object sender, RoutedEventArgs e)

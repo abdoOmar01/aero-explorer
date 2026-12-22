@@ -34,7 +34,8 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Style="{StaticResource CrumbButton}" Click="OnCrumbClick" ToolTip="{Binding Path}">
+                                        <Button Style="{StaticResource CrumbButton}" Click="OnCrumbClick" ToolTip="{Binding Path}"
+                                                AllowDrop="True" DragEnter="OnCrumbDragOver" DragOver="OnCrumbDragOver" Drop="OnCrumbDrop">
                                             <TextBlock Text="{Binding Name}"/>
                                         </Button>
                                         <Button Style="{StaticResource CrumbChevron}" Click="OnChevronClick"/>

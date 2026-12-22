@@ -43,6 +43,23 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
     private int ItemsPerRow(double width) =>
         double.IsInfinity(width) || width <= 0 ? 1 : Math.Max(1, (int)(width / ItemWidth));
 
+    /// <summary>
+    /// Distance between column starts. Like Explorer, the width left over after the last whole
+    /// column is shared out between the columns instead of sitting empty on the right.
+    /// </summary>
+    private double ColumnPitch(double width)
+    {
+        int perRow = ItemsPerRow(width);
+        return perRow > 1 && !double.IsInfinity(width) ? Math.Max(ItemWidth, width / perRow) : ItemWidth;
+    }
+
+    /// <summary>Left edge of a column's tile (the tile is centred in its share of the width).</summary>
+    private double ColumnLeft(int column, double width)
+    {
+        double pitch = ColumnPitch(width);
+        return column * pitch + (pitch - ItemWidth) / 2;
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         UIElementCollection children = InternalChildren; // also makes sure the generator exists
@@ -98,7 +115,7 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
             if (index < 0) continue;
             int row = index / perRow;
             int column = index % perRow;
-            InternalChildren[i].Arrange(new Rect(column * ItemWidth, row * ItemHeight - _offset.Y, ItemWidth, ItemHeight));
+            InternalChildren[i].Arrange(new Rect(ColumnLeft(column, finalSize.Width), row * ItemHeight - _offset.Y, ItemWidth, ItemHeight));
         }
         return finalSize;
     }
@@ -132,6 +149,33 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
                 break;
         }
         base.OnItemsChanged(sender, args);
+    }
+
+    /// <summary>
+    /// Indices of the tiles a rectangle (in content coordinates, scroll offset included) touches,
+    /// whether or not their containers currently exist.
+    /// </summary>
+    public IEnumerable<int> GetIndicesInRect(Rect rect)
+    {
+        int count = ItemCount;
+        int perRow = ItemsPerRow(_viewport.Width);
+        if (count == 0 || rect.IsEmpty) yield break;
+
+        const double inset = 4; // the tile's own margin doesn't count as touching it
+        int firstRow = Math.Max(0, (int)Math.Floor((rect.Top + inset) / ItemHeight));
+        int lastRow = (int)Math.Floor((rect.Bottom - inset) / ItemHeight);
+
+        for (int row = firstRow; row <= lastRow; row++)
+        {
+            for (int column = 0; column < perRow; column++)
+            {
+                double left = ColumnLeft(column, _viewport.Width);
+                if (left + ItemWidth - inset < rect.Left || left + inset > rect.Right) continue;
+                int index = row * perRow + column;
+                if (index >= count) yield break;
+                yield return index;
+            }
+        }
     }
 
     protected override void BringIndexIntoView(int index)

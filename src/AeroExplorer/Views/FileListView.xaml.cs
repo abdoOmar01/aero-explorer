@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -16,7 +17,8 @@ namespace AeroExplorer.Views;
 /// </summary>
 public partial class FileListView : UserControl
 {
-    private MainViewModel? _vm;
+    private TabViewModel? _vm;
+    private bool _restoringSelection;
 
     public FileListView()
     {
@@ -28,8 +30,10 @@ public partial class FileListView : UserControl
             // handledEventsToo: the inner ScrollViewer swallows clicks on empty space.
             list.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(OnListMouseDown), true);
             list.AddHandler(MouseRightButtonUpEvent, new MouseButtonEventHandler(OnListRightClick), true);
+            list.PreviewTextInput += OnListTextInput;
         }
         DetailsList.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnHeaderClick));
+        InitializeMouse();
         UpdateHeaders();
     }
 
@@ -51,19 +55,33 @@ public partial class FileListView : UserControl
             _vm.SelectRequested -= OnSelectRequested;
             _vm.PropertyChanged -= OnVmPropertyChanged;
         }
-        _vm = e.NewValue as MainViewModel;
-        if (_vm != null)
+        _vm = e.NewValue as TabViewModel;
+        if (_vm == null) return;
+        _vm.SelectRequested += OnSelectRequested;
+        _vm.PropertyChanged += OnVmPropertyChanged;
+        UpdateHeaders();
+        UpdateFolderColumn();
+
+        // Switched tabs: the lists get the new tab's items, then its selection is put back.
+        var tab = _vm;
+        var saved = tab.SelectedItems.ToList();
+        bool hadFocus = IsKeyboardFocusWithin;
+        _restoringSelection = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            _vm.SelectRequested += OnSelectRequested;
-            _vm.PropertyChanged += OnVmPropertyChanged;
-        }
+            _restoringSelection = false;
+            if (_vm != tab) return;
+            SelectItems(saved, edit: false, focus: hadFocus);
+            PushSelectionToViewModel();
+            if (hadFocus && saved.Count == 0) ActiveList.Focus();
+        });
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
-            case nameof(MainViewModel.ViewMode):
+            case nameof(TabViewModel.ViewMode):
                 // Carry the selection over to the list that just became visible.
                 var source = ActiveList == DetailsList ? IconsList : DetailsList;
                 var selected = source.SelectedItems.Cast<FileItemViewModel>().ToList();
@@ -74,9 +92,12 @@ public partial class FileListView : UserControl
                     PushSelectionToViewModel();
                 });
                 break;
-            case nameof(MainViewModel.SortColumn):
-            case nameof(MainViewModel.SortAscending):
+            case nameof(TabViewModel.SortColumn):
+            case nameof(TabViewModel.SortAscending):
                 UpdateHeaders();
+                break;
+            case nameof(TabViewModel.IsDeepSearch):
+                UpdateFolderColumn();
                 break;
         }
     }
@@ -108,7 +129,10 @@ public partial class FileListView : UserControl
 
     private void PushSelectionToViewModel()
     {
-        if (_vm != null) _vm.SelectedItems = ActiveList.SelectedItems.Cast<FileItemViewModel>().ToList();
+        // While tabs switch, the lists briefly show another tab's items: don't let that
+        // overwrite (or clear) the selection the tab remembers.
+        if (_vm == null || _restoringSelection || _batchSelecting || !ReferenceEquals(ActiveList.ItemsSource, _vm.Items)) return;
+        _vm.SelectedItems = ActiveList.SelectedItems.Cast<FileItemViewModel>().ToList();
     }
 
     // ---- Mouse -------------------------------------------------------------------------------
@@ -130,8 +154,10 @@ public partial class FileListView : UserControl
         if (FindAncestor<ListViewItem>(source) != null || FindAncestor<ScrollBar>(source) != null ||
             FindAncestor<GridViewColumnHeader>(source) != null)
             return;
-        if (Keyboard.Modifiers == ModifierKeys.None) ((ListView)sender).UnselectAll();
-        ((ListView)sender).Focus();
+        var list = (ListView)sender;
+        if (Keyboard.Modifiers == ModifierKeys.None) list.UnselectAll();
+        list.Focus();
+        if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1) StartBand(list, e); // drag to select
     }
 
     private void OnListRightClick(object sender, MouseButtonEventArgs e)
@@ -157,8 +183,19 @@ public partial class FileListView : UserControl
         PushSelectionToViewModel();
         e.Handled = true;
 
-        Interop.NativeMethods.GetCursorPos(out var point);
-        _vm.ShowContextMenu(forSelection: container != null, point.X, point.Y);
+        Interop.NativeMethods.GetCursorPos(out var cursor);
+        ShowMenu(list, forSelection: container != null, new Point(cursor.X, cursor.Y), atTargetPoint: null);
+    }
+
+    /// <summary>Opens the Aero menu for the selection or the folder background.</summary>
+    private void ShowMenu(ListView list, bool forSelection, Point nativeScreenPoint, Point? atTargetPoint)
+    {
+        if (_vm == null) return;
+        var selected = list.SelectedItems.Cast<FileItemViewModel>().ToList();
+        var menu = forSelection && selected.Count > 0
+            ? ContextMenuBuilder.ForSelection(_vm, selected, nativeScreenPoint)
+            : ContextMenuBuilder.ForBackground(_vm, nativeScreenPoint);
+        ContextMenuBuilder.Open(menu, list, atTargetPoint);
     }
 
     private void OnHeaderClick(object sender, RoutedEventArgs e)
@@ -170,6 +207,24 @@ public partial class FileListView : UserControl
             column == TypeColumn ? SortColumn.Type :
             column == SizeColumn ? SortColumn.Size : null;
         if (sort != null) _vm.SortBy(sort.Value);
+    }
+
+    private GridViewColumn? _folderColumn;
+
+    /// <summary>While searching subfolders, Details shows which folder each result is in.</summary>
+    private void UpdateFolderColumn()
+    {
+        if (DetailsList.View is not GridView grid) return;
+        _folderColumn ??= new GridViewColumn
+        {
+            Header = "Folder",
+            Width = 220,
+            DisplayMemberBinding = new Binding(nameof(FileItemViewModel.FolderText)),
+        };
+        bool show = _vm?.IsDeepSearch == true;
+        bool shown = grid.Columns.Contains(_folderColumn);
+        if (show && !shown) grid.Columns.Insert(1, _folderColumn);
+        else if (!show && shown) grid.Columns.Remove(_folderColumn);
     }
 
     private void UpdateHeaders()
@@ -185,6 +240,21 @@ public partial class FileListView : UserControl
 
     // ---- Keyboard ----------------------------------------------------------------------------
 
+    private readonly TypeAhead _typeAhead = new();
+
+    /// <summary>Typing a name jumps to it, like in Explorer.</summary>
+    private void OnListTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (_vm == null || e.OriginalSource is TextBox) return;
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0) return;
+
+        var items = _vm.Items;
+        int current = ActiveList.SelectedItem is FileItemViewModel selected ? items.IndexOf(selected) : -1;
+        if (!_typeAhead.TryFind(e.Text, items.Count, i => items[i].Name, current, out int match)) return;
+        e.Handled = true;
+        if (match >= 0) SelectItems([items[match]], edit: false, focus: true);
+    }
+
     private void OnListKeyDown(object sender, KeyEventArgs e)
     {
         if (_vm == null || e.OriginalSource is TextBox) return;
@@ -199,12 +269,10 @@ public partial class FileListView : UserControl
         {
             // Keyboard menu: open it under the focused item rather than at the mouse.
             var list = (ListView)sender;
-            Point screen;
-            if (Keyboard.FocusedElement is ListViewItem focused)
-                screen = focused.PointToScreen(new Point(24, focused.ActualHeight));
-            else
-                screen = list.PointToScreen(new Point(24, 24));
-            _vm.ShowContextMenu(forSelection: list.SelectedItems.Count > 0, (int)screen.X, (int)screen.Y);
+            Point local = Keyboard.FocusedElement is ListViewItem focused && list.SelectedItems.Contains(focused.DataContext)
+                ? focused.TranslatePoint(new Point(24, focused.ActualHeight), list)
+                : new Point(24, 24);
+            ShowMenu(list, forSelection: list.SelectedItems.Count > 0, list.PointToScreen(local), local);
             e.Handled = true;
         }
     }

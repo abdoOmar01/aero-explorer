@@ -20,14 +20,14 @@ public sealed record CustomMenuItem(string Text, Action? Action, bool Checked = 
 /// </summary>
 public static class ShellContextMenuService
 {
-    private const uint FirstCommand = 1;
-    private const uint LastCommand = 0x7FFF;
+    internal const uint FirstCommand = 1;
+    internal const uint LastCommand = 0x7FFF;
     private const uint CustomCommandBase = 0x8000;
 
-    private const uint CMF_NORMAL = 0x0;
-    private const uint CMF_EXPLORE = 0x4;
-    private const uint CMF_CANRENAME = 0x10;
-    private const uint CMF_EXTENDEDVERBS = 0x100;
+    internal const uint CMF_NORMAL = 0x0;
+    internal const uint CMF_EXPLORE = 0x4;
+    internal const uint CMF_CANRENAME = 0x10;
+    internal const uint CMF_EXTENDEDVERBS = 0x100;
 
     private const uint GCS_VERBW = 0x4;
     private const uint CMIC_MASK_UNICODE = 0x4000;
@@ -77,20 +77,90 @@ public static class ShellContextMenuService
     /// <summary>Context menu for files or folders that all live in the same folder.</summary>
     public static void ShowForItems(IntPtr hwnd, IReadOnlyList<string> paths, int x, int y, Action? onRename)
     {
-        if (paths.Count == 0) return;
+        WithItemsMenu(hwnd, paths, menu =>
+        {
+            uint flags = CMF_NORMAL | CMF_EXPLORE | (onRename != null ? CMF_CANRENAME : 0);
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) flags |= CMF_EXTENDEDVERBS;
+            RunMenu(hwnd, menu, x, y, flags, Path.GetDirectoryName(paths[0]), onRename, null);
+        });
+    }
+
+    /// <summary>Runs a verb such as "properties" on items without showing a menu.</summary>
+    public static void InvokeVerb(IntPtr hwnd, IReadOnlyList<string> paths, string verb)
+    {
+        WithItemsMenu(hwnd, paths, menu =>
+        {
+            IntPtr hMenu = CreatePopupMenu();
+            IntPtr ansiVerb = Marshal.StringToHGlobalAnsi(verb);
+            IntPtr unicodeVerb = Marshal.StringToHGlobalUni(verb);
+            try
+            {
+                // Some handlers only resolve verbs after the menu was built once.
+                menu.QueryContextMenu(hMenu, 0, FirstCommand, LastCommand, CMF_NORMAL);
+                var info = new CMINVOKECOMMANDINFOEX
+                {
+                    cbSize = Marshal.SizeOf<CMINVOKECOMMANDINFOEX>(),
+                    fMask = CMIC_MASK_UNICODE,
+                    hwnd = hwnd,
+                    lpVerb = ansiVerb,
+                    lpVerbW = unicodeVerb,
+                    lpDirectory = Path.GetDirectoryName(paths[0]),
+                    lpDirectoryW = Path.GetDirectoryName(paths[0]),
+                    nShow = SW_SHOWNORMAL,
+                };
+                menu.InvokeCommand(ref info);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(ansiVerb);
+                Marshal.FreeHGlobal(unicodeVerb);
+                DestroyMenu(hMenu);
+            }
+        });
+    }
+
+    /// <summary>Builds the shell's IContextMenu for items of one folder and hands it to <paramref name="use"/>.</summary>
+    private static void WithItemsMenu(IntPtr hwnd, IReadOnlyList<string> paths, Action<IContextMenu> use)
+    {
+        var created = CreateItemsMenu(hwnd, paths);
+        if (created == null) return;
+        try
+        {
+            use(created.Value.Menu);
+        }
+        finally
+        {
+            created.Value.Release();
+        }
+    }
+
+    /// <summary>
+    /// The shell's IContextMenu for items of one folder, and how to let go of it afterwards
+    /// (null if the items can't be found).
+    /// </summary>
+    private static (IContextMenu Menu, Action Release)? CreateItemsMenu(IntPtr hwnd, IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0) return null;
 
         var absolutePidls = new List<IntPtr>();
         object? parentFolder = null;
         object? menu = null;
+        void Release()
+        {
+            if (menu != null) Marshal.ReleaseComObject(menu);
+            if (parentFolder != null) Marshal.ReleaseComObject(parentFolder);
+            foreach (var pidl in absolutePidls) ILFree(pidl);
+        }
+
         try
         {
             var childPidls = new IntPtr[paths.Count];
             Guid shellFolderId = typeof(IShellFolder).GUID;
             for (int i = 0; i < paths.Count; i++)
             {
-                if (SHParseDisplayName(paths[i], IntPtr.Zero, out IntPtr pidl, 0, out _) != 0) return;
+                if (SHParseDisplayName(paths[i], IntPtr.Zero, out IntPtr pidl, 0, out _) != 0) { Release(); return null; }
                 absolutePidls.Add(pidl);
-                if (SHBindToParent(pidl, ref shellFolderId, out IntPtr parentPtr, out IntPtr childPidl) != 0) return;
+                if (SHBindToParent(pidl, ref shellFolderId, out IntPtr parentPtr, out IntPtr childPidl) != 0) { Release(); return null; }
                 if (i == 0) parentFolder = Marshal.GetObjectForIUnknown(parentPtr);
                 Marshal.Release(parentPtr);
                 childPidls[i] = childPidl; // points inside the absolute pidl, which we keep alive
@@ -100,61 +170,88 @@ public static class ShellContextMenuService
             ((IShellFolder)parentFolder!).GetUIObjectOf(hwnd, (uint)childPidls.Length, childPidls, ref contextMenuId, IntPtr.Zero, out IntPtr menuPtr);
             menu = Marshal.GetObjectForIUnknown(menuPtr);
             Marshal.Release(menuPtr);
-
-            uint flags = CMF_NORMAL | CMF_EXPLORE | (onRename != null ? CMF_CANRENAME : 0);
-            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) flags |= CMF_EXTENDEDVERBS;
-            RunMenu(hwnd, (IContextMenu)menu, x, y, flags, Path.GetDirectoryName(paths[0]), onRename, null);
+            return ((IContextMenu)menu, Release);
         }
-        finally
+        catch
+        {
+            Release();
+            throw;
+        }
+    }
+
+    /// <summary>The shell's menu for items, kept open so it can be shown as an Aero menu.</summary>
+    public static ShellMenuSession? OpenForItems(IntPtr hwnd, IReadOnlyList<string> paths, bool extendedVerbs, Action? onRename)
+    {
+        var created = CreateItemsMenu(hwnd, paths);
+        if (created == null) return null;
+        uint flags = CMF_NORMAL | CMF_EXPLORE | (onRename != null ? CMF_CANRENAME : 0) | (extendedVerbs ? CMF_EXTENDEDVERBS : 0);
+        return ShellMenuSession.Create(hwnd, created.Value.Menu, created.Value.Release, flags, Path.GetDirectoryName(paths[0]), onRename);
+    }
+
+    /// <summary>The shell's menu for the empty area of a folder (New, Paste, Properties...).</summary>
+    public static ShellMenuSession? OpenForBackground(IntPtr hwnd, string folder, bool extendedVerbs)
+    {
+        var created = CreateBackgroundMenu(hwnd, folder);
+        if (created == null) return null;
+        return ShellMenuSession.Create(hwnd, created.Value.Menu, created.Value.Release,
+            CMF_NORMAL | (extendedVerbs ? CMF_EXTENDEDVERBS : 0), folder, null);
+    }
+
+    private static (IContextMenu Menu, Action Release)? CreateBackgroundMenu(IntPtr hwnd, string folder)
+    {
+        object? desktop = null;
+        object? shellFolder = null;
+        object? menu = null;
+        IntPtr pidl = IntPtr.Zero;
+        void Release()
         {
             if (menu != null) Marshal.ReleaseComObject(menu);
-            if (parentFolder != null) Marshal.ReleaseComObject(parentFolder);
-            foreach (var pidl in absolutePidls) ILFree(pidl);
+            if (shellFolder != null) Marshal.ReleaseComObject(shellFolder);
+            if (desktop != null) Marshal.ReleaseComObject(desktop);
+            if (pidl != IntPtr.Zero) ILFree(pidl);
+        }
+
+        try
+        {
+            if (SHParseDisplayName(folder, IntPtr.Zero, out pidl, 0, out _) != 0 ||
+                SHGetDesktopFolder(out IntPtr desktopPtr) != 0)
+            {
+                Release();
+                return null;
+            }
+            desktop = Marshal.GetObjectForIUnknown(desktopPtr);
+            Marshal.Release(desktopPtr);
+
+            Guid shellFolderId = typeof(IShellFolder).GUID;
+            ((IShellFolder)desktop).BindToObject(pidl, IntPtr.Zero, ref shellFolderId, out IntPtr folderPtr);
+            shellFolder = Marshal.GetObjectForIUnknown(folderPtr);
+            Marshal.Release(folderPtr);
+
+            Guid contextMenuId = typeof(IContextMenu).GUID;
+            ((IShellFolder)shellFolder).CreateViewObject(hwnd, ref contextMenuId, out IntPtr menuPtr);
+            menu = Marshal.GetObjectForIUnknown(menuPtr);
+            Marshal.Release(menuPtr);
+            return ((IContextMenu)menu, Release);
+        }
+        catch (COMException)
+        {
+            Release();
+            return null;
         }
     }
 
     /// <summary>Menu for the empty area of a folder: our own entries, then the shell's (New, Paste, Properties...).</summary>
     public static void ShowForBackground(IntPtr hwnd, string? folder, int x, int y, IReadOnlyList<CustomMenuItem> customItems)
     {
-        object? desktop = null;
-        object? shellFolder = null;
-        object? menu = null;
-        IntPtr pidl = IntPtr.Zero;
+        // Without a folder (or if Windows can't make its menu) only our own entries are shown.
+        var created = folder != null ? CreateBackgroundMenu(hwnd, folder) : null;
         try
         {
-            if (folder != null &&
-                SHParseDisplayName(folder, IntPtr.Zero, out pidl, 0, out _) == 0 &&
-                SHGetDesktopFolder(out IntPtr desktopPtr) == 0)
-            {
-                desktop = Marshal.GetObjectForIUnknown(desktopPtr);
-                Marshal.Release(desktopPtr);
-
-                Guid shellFolderId = typeof(IShellFolder).GUID;
-                ((IShellFolder)desktop).BindToObject(pidl, IntPtr.Zero, ref shellFolderId, out IntPtr folderPtr);
-                shellFolder = Marshal.GetObjectForIUnknown(folderPtr);
-                Marshal.Release(folderPtr);
-
-                Guid contextMenuId = typeof(IContextMenu).GUID;
-                ((IShellFolder)shellFolder).CreateViewObject(hwnd, ref contextMenuId, out IntPtr menuPtr);
-                menu = Marshal.GetObjectForIUnknown(menuPtr);
-                Marshal.Release(menuPtr);
-            }
-        }
-        catch (COMException)
-        {
-            menu = null; // Fall back to just our own entries.
-        }
-
-        try
-        {
-            RunMenu(hwnd, menu as IContextMenu, x, y, CMF_NORMAL, folder, null, customItems);
+            RunMenu(hwnd, created?.Menu, x, y, CMF_NORMAL, folder, null, customItems);
         }
         finally
         {
-            if (menu != null) Marshal.ReleaseComObject(menu);
-            if (shellFolder != null) Marshal.ReleaseComObject(shellFolder);
-            if (desktop != null) Marshal.ReleaseComObject(desktop);
-            if (pidl != IntPtr.Zero) ILFree(pidl);
+            created?.Release();
         }
     }
 
@@ -219,7 +316,7 @@ public static class ShellContextMenuService
         }
     }
 
-    private static string? GetVerb(IContextMenu menu, uint offset)
+    internal static string? GetVerb(IContextMenu menu, uint offset)
     {
         IntPtr buffer = Marshal.AllocHGlobal(1024);
         try
@@ -239,7 +336,7 @@ public static class ShellContextMenuService
         }
     }
 
-    private static void Invoke(IContextMenu menu, IntPtr hwnd, uint offset, string? directory, int x, int y)
+    internal static void Invoke(IContextMenu menu, IntPtr hwnd, uint offset, string? directory, int x, int y)
     {
         uint mask = CMIC_MASK_UNICODE | CMIC_MASK_PTINVOKE;
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) mask |= CMIC_MASK_CONTROL_DOWN;

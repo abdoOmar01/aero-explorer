@@ -1,0 +1,214 @@
+<Window x:Class="AeroExplorer.Views.PropertiesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:AeroExplorer.Views"
+        Width="420" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="12"
+        Foreground="{StaticResource TextBrush}"
+        Background="#5DBAF0"
+        BorderBrush="#B04F94C4" BorderThickness="1"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="34" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- Dialog buttons: the glossy button, but reachable with Tab and lit while focused or default. -->
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource GlossyButton}">
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="MinWidth" Value="78"/>
+            <Setter Property="Padding" Value="12,3"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource ButtonHoverBorderBrush}"/>
+                </Trigger>
+                <Trigger Property="IsDefaulted" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource ButtonHoverBorderBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- A glossy Aero check box; the middle state (some items have it, some don't) is a small square. -->
+        <Style x:Key="AeroCheckBox" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Margin" Value="0,0,18,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Grid Width="15" Height="15" VerticalAlignment="Center">
+                                <Border x:Name="Box" CornerRadius="3" BorderThickness="1" BorderBrush="#8E8F8F">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#FFFFFF" Offset="0"/>
+                                            <GradientStop Color="#E3E9EF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Path x:Name="Check" Data="M 3.5,7.5 L 6.3,10.3 L 11.5,4" Stroke="#1E5F9E" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+                                <Border x:Name="Mixed" Width="7" Height="7" CornerRadius="1" Visibility="Collapsed">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#5EC0F2" Offset="0"/>
+                                            <GradientStop Color="#1E6FB8" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                            <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="{x:Null}">
+                                <Setter TargetName="Mixed" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#3C9FE0"/>
+                                <Setter TargetName="Box" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#F4FBFF" Offset="0"/>
+                                            <GradientStop Color="#C8E8FB" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#3C9FE0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <LinearGradientBrush x:Key="RingUsedBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#5ED2FF" Offset="0"/>
+            <GradientStop Color="#1F86D6" Offset="0.55"/>
+            <GradientStop Color="#0E5AA8" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="RingFreeBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFFFFF" Offset="0"/>
+            <GradientStop Color="#DCE8F2" Offset="1"/>
+        </LinearGradientBrush>
+        <!-- Nearly full drives turn red, like Explorer's bar -->
+        <LinearGradientBrush x:Key="RingFullBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FF8A7A" Offset="0"/>
+            <GradientStop Color="#D9342B" Offset="0.55"/>
+            <GradientStop Color="#A61E18" Offset="1"/>
+        </LinearGradientBrush>
+
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}"/>
+            <Setter Property="Margin" Value="0,4,12,4"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+
+        <Style x:Key="Divider" TargetType="Border">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Margin" Value="0,8"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#003C7FB1" Offset="0"/>
+                        <GradientStop Color="#663C7FB1" Offset="0.15"/>
+                        <GradientStop Color="#663C7FB1" Offset="0.85"/>
+                        <GradientStop Color="#003C7FB1" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <views:AeroBackdrop/>
+
+        <DockPanel>
+            <!-- Title bar -->
+            <DockPanel DockPanel.Dock="Top" Height="34">
+                <Button DockPanel.Dock="Right" Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" ToolTip="Close"
+                        Click="OnCancel" VerticalAlignment="Top" Margin="0,0,8,0" WindowChrome.IsHitTestVisibleInChrome="True"/>
+                <Image x:Name="TitleIcon" Width="16" Height="16" Margin="12,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TitleText" VerticalAlignment="Center" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+
+            <!-- Buttons -->
+            <DockPanel DockPanel.Dock="Bottom" Margin="12,10,12,12" LastChildFill="False">
+                <Button x:Name="MoreButton" DockPanel.Dock="Left" Style="{StaticResource DialogButton}" Margin="0"
+                        Content="_More properties…" Click="OnMoreProperties"
+                        ToolTip="The full Windows dialog: security, details, previous versions"/>
+                <Button x:Name="ApplyButton" DockPanel.Dock="Right" Style="{StaticResource DialogButton}" Content="_Apply"
+                        IsEnabled="False" Click="OnApply"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}" Content="Cancel" IsCancel="True" Click="OnCancel"/>
+                <Button x:Name="OkButton" DockPanel.Dock="Right" Style="{StaticResource DialogButton}" Content="OK" IsDefault="True" Click="OnOk"/>
+            </DockPanel>
+
+            <ContentControl Style="{StaticResource ContentCard}" Margin="12,2,12,0">
+                <StackPanel Margin="14,12,14,10">
+                    <!-- Icon and name -->
+                    <DockPanel>
+                        <Image x:Name="BigIcon" Width="48" Height="48" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBox x:Name="NameText" Style="{StaticResource BareTextBox}" IsReadOnly="True" FontSize="15"
+                                     Background="Transparent" BorderThickness="0" Padding="0"/>
+                            <TextBlock x:Name="SubtitleText" Foreground="{StaticResource SubtleTextBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" Margin="0,12,0,6"/>
+
+                    <!-- Label / value rows, filled in from code -->
+                    <Grid x:Name="Rows">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" MinWidth="96"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+
+                    <!-- Drives: a ring of used and free space -->
+                    <StackPanel x:Name="DrivePanel" Visibility="Collapsed">
+                        <Border Style="{StaticResource Divider}"/>
+                        <DockPanel Margin="0,2,0,4">
+                            <Grid x:Name="Ring" Width="132" Height="132" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Border Width="14" Height="14" CornerRadius="3" Margin="0,0,8,0" x:Name="UsedSwatch" Background="{StaticResource RingUsedBrush}"/>
+                                    <TextBlock Text="Used space"/>
+                                </StackPanel>
+                                <TextBlock x:Name="UsedText" Margin="22,0,0,12" FontWeight="SemiBold"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Border Width="14" Height="14" CornerRadius="3" Margin="0,0,8,0" Background="{StaticResource RingFreeBrush}"
+                                            BorderBrush="#A0B8CC" BorderThickness="1"/>
+                                    <TextBlock Text="Free space"/>
+                                </StackPanel>
+                                <TextBlock x:Name="FreeText" Margin="22,0,0,0" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+
+                    <!-- Attributes -->
+                    <StackPanel x:Name="AttributesPanel">
+                        <Border Style="{StaticResource Divider}"/>
+                        <DockPanel Margin="0,2,0,2">
+                            <TextBlock Text="Attributes" Style="{StaticResource Label}" Width="96" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="ReadOnlyBox" Style="{StaticResource AeroCheckBox}" Content="_Read-only"
+                                      Click="OnAttributeChanged"/>
+                            <CheckBox x:Name="HiddenBox" Style="{StaticResource AeroCheckBox}" Content="_Hidden"
+                                      Click="OnAttributeChanged"/>
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ContentControl>
+        </DockPanel>
+    </Grid>
+</Window>

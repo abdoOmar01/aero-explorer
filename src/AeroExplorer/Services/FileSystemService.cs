@@ -42,19 +42,25 @@ public static class FileSystemService
         foreach (var info in dir.EnumerateFileSystemInfos("*", options))
         {
             ct.ThrowIfCancellationRequested();
-            bool isDir = (info.Attributes & FileAttributes.Directory) != 0;
-            long size = isDir ? 0 : ((FileInfo)info).Length;
-            result.Add(new FileEntry(
-                info.Name,
-                info.FullName,
-                isDir,
-                size,
-                info.LastWriteTime,
-                info.Attributes,
-                ShellIconService.GetTypeName(info.Name, isDir),
-                ShellIconService.GetGenericIcon(info.Name, isDir)));
+            result.Add(CreateEntry(info));
         }
         return result;
+    }
+
+    /// <summary>A listing row for a file or folder (shared by folder listings and search).</summary>
+    public static FileEntry CreateEntry(FileSystemInfo info)
+    {
+        bool isDir = (info.Attributes & FileAttributes.Directory) != 0;
+        long size = isDir ? 0 : ((FileInfo)info).Length;
+        return new FileEntry(
+            info.Name,
+            info.FullName,
+            isDir,
+            size,
+            info.LastWriteTime,
+            info.Attributes,
+            ShellIconService.GetTypeName(info.Name, isDir),
+            isDir ? FolderIcons.Get(info.FullName) : ShellIconService.GetGenericIcon(info.Name, isDir));
     }
 
     private static List<FileEntry> EnumerateDrives()

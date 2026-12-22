@@ -164,7 +164,7 @@ public static class ShellIconService
     /// memory is sometimes top-down and sometimes bottom-up (e.g. empty vs. non-empty folders) while the
     /// header claims bottom-up for both, so reading the raw bits directly flips some of them.
     /// </summary>
-    private static BitmapSource? BitmapFromHBitmap(IntPtr hBitmap)
+    public static BitmapSource? BitmapFromHBitmap(IntPtr hBitmap)
     {
         int size = Marshal.SizeOf<DIBSECTION>();
         if (GetObject(hBitmap, size, out DIBSECTION dib) == size && dib.dsBm.bmBitsPixel == 32)

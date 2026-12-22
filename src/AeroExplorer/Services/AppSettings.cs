@@ -14,8 +14,13 @@ public sealed class AppSettings
     public bool Maximized { get; set; }
     public double SidebarWidth { get; set; } = 230;
     public string? LastPath { get; set; }
+    public List<string>? TabPaths { get; set; }
+    public int SelectedTabIndex { get; set; }
     public ViewMode ViewMode { get; set; } = ViewMode.Details;
     public bool ShowHidden { get; set; }
+    public bool GlassEnabled { get; set; }
+    public double GlassAmount { get; set; } = 0.5;
+    public bool GlassBlur { get; set; }
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AeroExplorer", "settings.json");

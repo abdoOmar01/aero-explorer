@@ -58,7 +58,7 @@
     <Grid>
         <ListView x:Name="DetailsList" ItemsSource="{Binding Items}"
                   Style="{StaticResource AeroListView}" ItemContainerStyle="{StaticResource DetailsItem}"
-                  VirtualizingPanel.ScrollUnit="Pixel"
+                  VirtualizingPanel.ScrollUnit="Pixel" IsTextSearchEnabled="False"
                   Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=Details}"
                   SelectionChanged="OnSelectionChanged" KeyDown="OnListKeyDown">
             <ListView.View>
@@ -72,17 +72,41 @@
         </ListView>
 
         <ListView x:Name="IconsList" ItemsSource="{Binding Items}"
-                  Style="{StaticResource AeroListView}" ItemContainerStyle="{StaticResource TileItem}"
-                  ItemTemplate="{StaticResource TileTemplate}"
+                  Style="{StaticResource AeroListView}" ItemTemplate="{StaticResource TileTemplate}"
+                  IsTextSearchEnabled="False"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                   Padding="4"
                   Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=LargeIcons}"
                   SelectionChanged="OnSelectionChanged" KeyDown="OnListKeyDown">
+            <ListView.ItemContainerStyle>
+                <!-- Search results from subfolders show where they are when hovered. -->
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource TileItem}">
+                    <Setter Property="ToolTip" Value="{Binding FullPath}"/>
+                    <Setter Property="ToolTipService.InitialShowDelay" Value="700"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding FolderText}" Value="">
+                            <Setter Property="ToolTip" Value="{x:Null}"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ListView.ItemContainerStyle>
             <ListView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <controls:VirtualizingWrapPanel ItemWidth="112" ItemHeight="132"/>
                 </ItemsPanelTemplate>
             </ListView.ItemsPanel>
         </ListView>
+
+        <!-- Rubber-band selection rectangle -->
+        <Canvas x:Name="MarqueeLayer" IsHitTestVisible="False" ClipToBounds="True">
+            <Border x:Name="Marquee" Visibility="Collapsed" CornerRadius="2" BorderThickness="1" BorderBrush="#1E90FF">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#4D7FD4FF" Offset="0"/>
+                        <GradientStop Color="#3300A0E8" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+        </Canvas>
     </Grid>
 </UserControl>

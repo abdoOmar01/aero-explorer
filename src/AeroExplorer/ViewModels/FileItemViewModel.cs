@@ -8,7 +8,7 @@ namespace AeroExplorer.ViewModels;
 /// <summary>A file, folder or drive shown in the file list.</summary>
 public partial class FileItemViewModel : ObservableObject
 {
-    private readonly MainViewModel _owner;
+    private readonly TabViewModel _owner;
     private ImageSource? _thumbnail;
     private bool _thumbnailRequested;
 
@@ -21,6 +21,10 @@ public partial class FileItemViewModel : ObservableObject
     [ObservableProperty] private string sizeText = "";
     [ObservableProperty] private string modifiedText = "";
     [ObservableProperty] private bool isEditing;
+    [ObservableProperty] private bool isDropTarget;
+
+    /// <summary>For search results: the folder they're in, relative to the searched folder.</summary>
+    [ObservableProperty] private string folderText = "";
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsDimmed))]
     private bool isHidden;
@@ -28,7 +32,7 @@ public partial class FileItemViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsDimmed))]
     private bool isCut;
 
-    public FileItemViewModel(FileEntry entry, MainViewModel owner)
+    public FileItemViewModel(FileEntry entry, TabViewModel owner)
     {
         _owner = owner;
         IsDirectory = entry.IsDirectory;
@@ -48,7 +52,10 @@ public partial class FileItemViewModel : ObservableObject
 
     public void Detach() => IsDetached = true;
 
-    public bool HasThumbnail => _thumbnail != null;
+    /// <summary>Folders use the app's own large folder artwork instead of a shell thumbnail.</summary>
+    private bool UsesFolderArt => IsDirectory && !IsDrive;
+
+    public bool HasThumbnail => UsesFolderArt || _thumbnail != null;
 
     /// <summary>
     /// Large-icons image. Loaded lazily on first read, so with a virtualized list only items
@@ -58,6 +65,7 @@ public partial class FileItemViewModel : ObservableObject
     {
         get
         {
+            if (UsesFolderArt) return FolderIcons.Get(FullPath, large: true);
             if (!_thumbnailRequested && !IsDetached)
             {
                 _thumbnailRequested = true;

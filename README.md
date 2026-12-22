@@ -9,7 +9,35 @@ copy/move/delete (native progress and conflict dialogs, Recycle Bin, Explorer's 
 ```
 dotnet run --project src/AeroExplorer
 dotnet run --project src/AeroExplorer -- "C:\Users" --view icons
+dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each folder opens in its own tab
 ```
+
+## Features
+
+- **Aero folder icons** drawn by the app: glossy golden folders with a glass front, plus emblems for
+  Desktop, Downloads, Documents, Pictures, Music and Videos. Windows' own icons are left untouched.
+- **Tabs** in the title bar. Middle-click a folder (or use "Open in new tab") to open it in a background tab;
+  middle-click a tab to close it. Open tabs are restored next time.
+- **Drag and drop** between the file list, folders, the navigation tree, the address bar segments and tabs
+  (hover a tab to switch to it), and to/from Windows Explorer and the desktop. Same drive moves, another
+  drive copies; hold Ctrl to copy or Shift to move.
+- **Drag-select**: drag across empty space (or beside the names in Details) to select with a rubber band;
+  hold Ctrl to add to the selection. The list scrolls when you reach the edge.
+- **Search in subfolders**: typing in the search box filters the folder at once, then also searches every
+  subfolder below it. Matches from subfolders show their folder (a Folder column in Details, the full path
+  as a tooltip in Large icons), and "Open file location" jumps to them. Esc clears the search.
+- **Type to select**: type the start of a name in the file list or the navigation tree to jump to it;
+  type the same letter again to step through the names starting with it.
+- **Aero context menus** with Open in new tab, Open with, Copy as path, Properties and more.
+  **More options** shows the full Windows menu (Send to, 7-Zip, Give access to...) in the same Aero style;
+  its last entry, **Show classic menu**, opens the Windows menu itself. Hold Shift while right-clicking for
+  the extra entries Windows hides.
+- **Aero Properties window** for files, folders (size and contents counted live), several items at once and
+  drives (used and free space as a ring). Read-only and Hidden can be changed there; **More properties…**
+  opens the Windows dialog for security, details and previous versions.
+- **Glass window** (gear button, top right): the window turns see-through so the desktop and other windows
+  show through it, with a transparency slider and an optional frosted blur. Switching glass on or off
+  reopens the window (tabs are kept); while it's on, the window has square corners and no system shadow.
 
 ## Install (Start menu)
 
@@ -21,7 +49,7 @@ Builds a Release copy into `%LocalAppData%\Programs\AeroExplorer` and adds an **
 shortcut. Run it again after changing the code to update the installed copy (close the app first).
 Remove it with `scripts\install.ps1 -Uninstall`. It needs the .NET 10 Desktop Runtime, which the SDK includes.
 
-Settings (window size, last folder, view, hidden items) are stored in `%AppData%\AeroExplorer\settings.json`.
+Settings (window size, open tabs, view, hidden items, glass) are stored in `%AppData%\AeroExplorer\settings.json`.
 
 ## Keyboard
 
@@ -32,21 +60,29 @@ Settings (window size, last folder, view, hidden items) are stored in `%AppData%
 | Enter | Open selected item |
 | F5 | Refresh |
 | Ctrl+L, Alt+D, F4 | Edit the address |
-| Ctrl+F, Ctrl+E, F3 | Search this folder |
+| Ctrl+F, Ctrl+E, F3 | Search this folder and its subfolders |
+| Type a name | Jump to it in the list or tree |
 | Ctrl+C / Ctrl+X / Ctrl+V | Copy / Cut / Paste (works with Windows Explorer too) |
 | Del / Shift+Del | Delete to Recycle Bin / delete permanently |
 | F2 | Rename |
 | Ctrl+Shift+N | New folder |
 | Shift+F10, Menu key | Context menu |
+| Alt+Enter | Properties |
+| Ctrl+T / Ctrl+W | New tab / close tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
+| Ctrl+1 to Ctrl+8, Ctrl+9 | Go to tab 1 to 8, last tab |
 
 ## Layout
 
 ```
 src/AeroExplorer/
   Themes/        Colors, vector icons and control styles (the whole Aero look)
-  Views/         Backdrop, address bar, navigation pane, file list
-  ViewModels/    MainViewModel (navigation, listing, file ops), item and tree-node view models
-  Services/      Shell icons/thumbnails, file operations, context menu, clipboard, settings
-  Controls/      VirtualizingWrapPanel for the Large icons view
+  Views/         Backdrop, address bar, navigation pane, file list, Aero menus, Properties window,
+                 drag & drop, type-to-select, glass
+  ViewModels/    MainViewModel (tabs, tree, settings), TabViewModel (navigation, listing, file ops),
+                 item and tree-node view models
+  Services/      Shell icons/thumbnails, folder icons, file operations, search, drop rules,
+                 the Windows context menu, clipboard, settings
+  Controls/      VirtualizingWrapPanel (Large icons), TabStripPanel (tab sizing)
   Interop/       P/Invoke and COM declarations
 ```

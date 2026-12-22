@@ -15,6 +15,7 @@ public partial class TreeNodeViewModel : ObservableObject
     [ObservableProperty] private ImageSource? icon;
     [ObservableProperty] private bool isExpanded;
     [ObservableProperty] private bool isSelected;
+    [ObservableProperty] private bool isDropTarget;
     [ObservableProperty] private ObservableCollection<TreeNodeViewModel> children = [];
 
     /// <summary>A folder or drive (or This PC) whose subfolders load on demand.</summary>
@@ -24,7 +25,7 @@ public partial class TreeNodeViewModel : ObservableObject
         Path = path;
         Icon = icon;
         _showHidden = showHidden;
-        Children.Add(new TreeNodeViewModel("Loading…"));
+        Children.Add(new TreeNodeViewModel("Loadingâ€¦"));
     }
 
     /// <summary>A heading like "Quick access" whose children are added by the caller.</summary>
@@ -73,9 +74,8 @@ public partial class TreeNodeViewModel : ObservableObject
                         .Select(root => (ShellIconService.GetDisplayName(root) ?? root, root, ShellIconService.GetIconForPath(root)))
                         .ToList();
                 }
-                var folderIcon = ShellIconService.GetGenericIcon("", isDirectory: true);
                 return folders
-                    .Select(dir => (System.IO.Path.GetFileName(dir), dir, folderIcon))
+                    .Select(dir => (System.IO.Path.GetFileName(dir), dir, (ImageSource?)FolderIcons.Get(dir)))
                     .ToList();
             });
         }
