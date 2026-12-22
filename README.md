@@ -1,15 +1,37 @@
-# AeroExplorer
+<p align="center">
+  <img src="docs/logo.png" alt="AeroExplorer logo" width="128">
+</p>
 
-![Windows](https://img.shields.io/badge/platform-Windows%2011-0078D4)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
-![WPF](https://img.shields.io/badge/UI-WPF-5C2D91)
-![Version](https://img.shields.io/badge/version-0.1.0-2EA44F)
+<h1 align="center">AeroExplorer</h1>
 
-A Windows file explorer with a Frutiger Aero look: sky gradients, glass panels, glossy buttons, bubbles.
+<p align="center">
+  A Windows file explorer with a Frutiger Aero look: sky gradients, glass panels, glossy buttons, bubbles.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Windows%2011-0078D4" alt="Windows 11">
+  <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
+  <img src="https://img.shields.io/badge/UI-WPF-5C2D91" alt="WPF">
+  <img src="https://img.shields.io/badge/version-0.1.0-2EA44F" alt="Version 0.1.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT license"></a>
+</p>
+
+![AeroExplorer searching every subfolder of a folder, shown as Large icons with thumbnails](docs/screenshot-search.png)
 
 It isn't a skin over a toy file browser: AeroExplorer uses the real Windows shell for icons, thumbnails,
 the right-click menu and copy/move/delete, so you get native progress and conflict dialogs, the Recycle Bin
 and Explorer's undo, all wrapped in Aero styling.
+
+## Screenshots
+
+| Details view with search in subfolders | Aero context menu |
+| --- | --- |
+| ![Details view listing search matches with a Folder column](docs/screenshot-details.png) | ![Aero-styled right-click menu on an image](docs/screenshot-menu.png) |
+
+<p align="center">
+  <img src="docs/screenshot-props.png" alt="Aero Properties window for a folder" width="420">
+  <br><em>Properties window, with the folder's size counted live</em>
+</p>
 
 ## Requirements
 
@@ -109,3 +131,7 @@ src/AeroExplorer/
   Controls/      VirtualizingWrapPanel (Large icons), TabStripPanel (tab sizing)
   Interop/       P/Invoke and COM declarations
 ```
+
+## License
+
+[MIT](LICENSE)
