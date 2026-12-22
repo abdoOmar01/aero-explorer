@@ -1,10 +1,31 @@
 # AeroExplorer
 
-A Windows file explorer with a Frutiger Aero look: sky gradients, glass panels, glossy buttons, bubbles.
-Built with WPF on .NET 10. It uses the real Windows shell for icons, thumbnails, the right-click menu, and
-copy/move/delete (native progress and conflict dialogs, Recycle Bin, Explorer's undo).
+![Windows](https://img.shields.io/badge/platform-Windows%2011-0078D4)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![WPF](https://img.shields.io/badge/UI-WPF-5C2D91)
+![Version](https://img.shields.io/badge/version-0.1.0-2EA44F)
 
-## Run
+A Windows file explorer with a Frutiger Aero look: sky gradients, glass panels, glossy buttons, bubbles.
+
+It isn't a skin over a toy file browser: AeroExplorer uses the real Windows shell for icons, thumbnails,
+the right-click menu and copy/move/delete, so you get native progress and conflict dialogs, the Recycle Bin
+and Explorer's undo, all wrapped in Aero styling.
+
+## Requirements
+
+- Windows 11 (Windows 10 should work too, but is untested)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build (the installed app only needs
+  the .NET 10 Desktop Runtime)
+
+## Build and run
+
+```
+git clone https://github.com/abdoOmar01/file-explorer.git
+cd file-explorer
+dotnet build
+```
+
+Then start it, optionally with folders to open and a view:
 
 ```
 dotnet run --project src/AeroExplorer
@@ -72,7 +93,9 @@ Settings (window size, open tabs, view, hidden items, glass) are stored in `%App
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+1 to Ctrl+8, Ctrl+9 | Go to tab 1 to 8, last tab |
 
-## Layout
+## Project layout
+
+Built with WPF and [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet).
 
 ```
 src/AeroExplorer/
