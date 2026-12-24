@@ -196,7 +196,7 @@ public partial class MainViewModel : ObservableObject
             return;
         }
         if (tab.SavedPath is { } closed) _closedTabs.Add((closed, index));
-        if (_closedTabs.Count > 20) _closedTabs.RemoveAt(0);
+        if (_closedTabs.Count > 50) _closedTabs.RemoveAt(0);
         tab.Close();
 
         if (tab == SelectedTab) SelectedTab = Tabs[index + 1 < Tabs.Count ? index + 1 : index - 1];
@@ -204,7 +204,29 @@ public partial class MainViewModel : ObservableObject
         foreach (var other in Tabs.Where(t => t.OpenedInBackgroundFrom == tab)) other.OpenedInBackgroundFrom = null;
     }
 
+    public void DuplicateTab(TabViewModel tab)
+    {
+        var copy = AddTab(Tabs.IndexOf(tab) + 1);
+        copy.SetPending(tab.SavedPath ?? Locations.ThisPc);
+        SelectedTab = copy; // which loads it
+    }
+
+    public void CloseOtherTabs(TabViewModel keep) => CloseTabs(keep, Tabs.Where(t => t != keep));
+
+    public void CloseTabsToTheRight(TabViewModel keep) => CloseTabs(keep, Tabs.Skip(Tabs.IndexOf(keep) + 1));
+
+    private void CloseTabs(TabViewModel keep, IEnumerable<TabViewModel> tabs)
+    {
+        var closing = tabs.ToList();
+        // Selected first, so tabs that never loaded aren't loaded just to be closed.
+        if (SelectedTab != null && closing.Contains(SelectedTab)) SelectedTab = keep;
+        // From the right: reopening them then puts each back where it was.
+        for (int i = closing.Count - 1; i >= 0; i--) CloseTab(closing[i]);
+    }
+
     private readonly List<(string Path, int Index)> _closedTabs = [];
+
+    public bool CanReopenTab => _closedTabs.Count > 0;
 
     [RelayCommand]
     private void ReopenTab()

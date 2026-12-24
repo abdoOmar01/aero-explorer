@@ -173,6 +173,26 @@ public static class ContextMenuBuilder
         return menu;
     }
 
+    /// <summary>Menu for a tab in the title bar.</summary>
+    public static ContextMenu ForTab(TabViewModel tab)
+    {
+        var main = tab.Main;
+        var menu = new ContextMenu();
+        menu.Items.Add(Item("_Duplicate tab", "IconNewTab", () => main.DuplicateTab(tab)));
+        var reopen = Item("_Reopen closed tab", "IconUndo", command: main.ReopenTabCommand, gesture: "Ctrl+Shift+T");
+        reopen.IsEnabled = main.CanReopenTab;
+        menu.Items.Add(reopen);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("_Close tab", (string?)null, () => main.CloseTabCommand.Execute(tab), gesture: tab == main.SelectedTab ? "Ctrl+W" : null));
+        var others = Item("Close _other tabs", (string?)null, () => main.CloseOtherTabs(tab));
+        others.IsEnabled = main.Tabs.Count > 1;
+        menu.Items.Add(others);
+        var right = Item("Close tabs to the ri_ght", (string?)null, () => main.CloseTabsToTheRight(tab));
+        right.IsEnabled = main.Tabs.IndexOf(tab) < main.Tabs.Count - 1;
+        menu.Items.Add(right);
+        return menu;
+    }
+
     private static ContextMenu ForRecycleBin(MainViewModel main)
     {
         var menu = new ContextMenu();

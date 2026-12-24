@@ -93,6 +93,7 @@ public partial class MainWindow : Window
             _vm.OnDrivesChanged();
         };
         TabStrip.PreviewMouseDown += OnTabStripMouseDown;
+        InitializeTabDrag();
         TabStrip.AllowDrop = true;
         TabStrip.DragEnter += OnTabDragOver;
         TabStrip.DragOver += OnTabDragOver;
@@ -400,7 +401,12 @@ public partial class MainWindow : Window
         ModifierKeys mods = Keyboard.Modifiers;
         if (mods.HasFlag(ModifierKeys.Alt)) return;
 
-        if (e.Key == Key.Tab && mods.HasFlag(ModifierKeys.Control))
+        if (e.Key == Key.Escape && _movingTab != null)
+        {
+            EndTabDrag(cancel: true);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Tab && mods.HasFlag(ModifierKeys.Control))
         {
             Run(mods.HasFlag(ModifierKeys.Shift) ? _vm.PreviousTabCommand : _vm.NextTabCommand);
             e.Handled = true;
@@ -474,6 +480,7 @@ public partial class MainWindow : Window
             // Tabs don't take keyboard focus (it stays in the file list), and a list item that
             // can't take focus doesn't select itself when clicked, so select it here.
             _vm.SelectedTab = tab;
+            BeginTabDrag(tab, panel => e.GetPosition(panel).X);
             e.Handled = true;
         }
     }
