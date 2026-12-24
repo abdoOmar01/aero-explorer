@@ -49,6 +49,19 @@ public static class ContextMenuBuilder
                 menu.Items.Add(paste);
             }
             menu.Items.Add(new Separator());
+            if (items.All(i => !i.IsDirectory && i.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
+            {
+                var extract = Item("E_xtract here", "IconZip", () => _ = tab.Main.ExtractAsync(tab, paths));
+                extract.IsEnabled = !tab.Main.IsZipping;
+                menu.Items.Add(extract);
+            }
+            if (tab.CanCreateHere())
+            {
+                var compress = Item("Compress to _ZIP", "IconZip", () => _ = tab.Main.CompressAsync(tab, paths, tab.CurrentPath));
+                compress.IsEnabled = !tab.Main.IsZipping;
+                menu.Items.Add(compress);
+            }
+            menu.Items.Add(new Separator());
             menu.Items.Add(Item("Rena_me", "IconRename", command: tab.RenameCommand, gesture: "F2"));
             menu.Items.Add(Item("_Delete", "IconDelete", command: tab.DeleteCommand, gesture: "Del"));
         }

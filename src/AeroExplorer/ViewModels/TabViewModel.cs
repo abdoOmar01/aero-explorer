@@ -986,11 +986,11 @@ public partial class TabViewModel : ObservableObject
     [ObservableProperty] private bool canCreate;
 
     /// <summary>Selects the items at these paths, if they're listed.</summary>
-    public void SelectPaths(IEnumerable<string> paths)
+    public void SelectPaths(IEnumerable<string> paths, bool rename = false)
     {
         var wanted = new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase);
         var found = Items.Where(i => wanted.Contains(i.FullPath)).ToList();
-        if (found.Count > 0) SelectRequested?.Invoke(found, false);
+        if (found.Count > 0) SelectRequested?.Invoke(found, rename);
     }
 
     public bool CanCreateHere() => !string.IsNullOrEmpty(CurrentPath) && !IsThisPc;

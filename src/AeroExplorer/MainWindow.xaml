@@ -25,9 +25,10 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <views:AeroBackdrop x:Name="Backdrop" Grid.RowSpan="5"/>
+        <views:AeroBackdrop x:Name="Backdrop" Grid.RowSpan="6"/>
 
         <!-- ===== Title bar: app icon, tabs, caption buttons ===== -->
         <DockPanel Grid.Row="0">
@@ -264,8 +265,20 @@
             </ContentControl>
         </Grid>
 
+        <!-- ===== ZIP job, while one is running ===== -->
+        <ContentControl Grid.Row="4" Margin="10,8,10,0" Style="{StaticResource GlossBar}" Padding="12,4"
+                        Visibility="{Binding ZipText, Converter={StaticResource NullToVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding CancelZipCommand}" Content="Cancel" Margin="8,0,0,0"/>
+                <ProgressBar DockPanel.Dock="Right" Style="{StaticResource AeroProgressBar}" Width="220" Height="10" Maximum="1"
+                             Background="#40FFFFFF" BorderBrush="{StaticResource SubtleTextBrush}" BorderThickness="1"
+                             Value="{Binding ZipProgress, Mode=OneWay}" AutomationProperties.Name="{Binding ZipText}"/>
+                <TextBlock Text="{Binding ZipText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            </DockPanel>
+        </ContentControl>
+
         <!-- ===== Status bar ===== -->
-        <ContentControl Grid.Row="4" Margin="10,8,10,10" Style="{StaticResource GlossBar}" Padding="12,4" DataContext="{Binding SelectedTab}">
+        <ContentControl Grid.Row="5" Margin="10,8,10,10" Style="{StaticResource GlossBar}" Padding="12,4" DataContext="{Binding SelectedTab}">
             <DockPanel>
                 <TextBlock Text="{Binding ItemCountText}"/>
                 <TextBlock Text="{Binding SelectionText}" Margin="24,0,0,0" Foreground="{StaticResource SubtleTextBrush}"/>

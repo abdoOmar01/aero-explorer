@@ -306,6 +306,24 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <!-- ZIP: a folder with a zipper -->
+    <DrawingImage x:Key="IconZip">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconGoldBrush}" Geometry="M1,2.5 L6,2.5 L7.5,4 L15,4 L15,14 L1,14 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#C08A22" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M10,5 L12,5 M9,6.6 L11,6.6 M10,8.2 L12,8.2">
+                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="1.1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconPaperBrush}" Geometry="M9.4,9.4 L11.6,9.4 L12,12.6 L9,12.6 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="0.8"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- Pin: a red pushpin -->
     <DrawingImage x:Key="IconPin">
         <DrawingImage.Drawing>
