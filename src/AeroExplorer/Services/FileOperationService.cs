@@ -21,6 +21,14 @@ public static class FileOperationService
 
     private const uint CopyMoveFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMMKDIR | FOFX_ADDUNDORECORD | FOFX_SHOWELEVATIONPROMPT;
 
+    private static int _running;
+
+    /// <summary>True while a copy, move, delete or rename is still going on.</summary>
+    public static bool IsBusy => Volatile.Read(ref _running) > 0;
+
+    /// <summary>Raised (on a background thread) when the last running operation ends.</summary>
+    public static event Action? BecameIdle;
+
     public static Task<bool> CopyAsync(IntPtr owner, IReadOnlyList<string> sources, string destinationFolder, bool renameOnCollision) =>
         RunAsync(owner, CopyMoveFlags | (renameOnCollision ? FOF_RENAMEONCOLLISION : 0), op =>
         {
@@ -62,6 +70,7 @@ public static class FileOperationService
     private static Task<bool> RunAsync(IntPtr owner, uint flags, Action<IFileOperation> queue)
     {
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Interlocked.Increment(ref _running);
         var thread = new Thread(() =>
         {
             IFileOperation? op = null;
@@ -86,6 +95,7 @@ public static class FileOperationService
             finally
             {
                 if (op != null) Marshal.ReleaseComObject(op);
+                if (Interlocked.Decrement(ref _running) == 0) BecameIdle?.Invoke();
             }
         })
         {

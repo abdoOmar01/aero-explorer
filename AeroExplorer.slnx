@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/AeroExplorer/AeroExplorer.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AeroExplorer.Tests/AeroExplorer.Tests.csproj" />
+  </Folder>
 </Solution>

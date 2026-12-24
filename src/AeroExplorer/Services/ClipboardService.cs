@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.IO;
 using System.Windows;
+using AeroExplorer.Interop;
 
 namespace AeroExplorer.Services;
 
@@ -62,8 +63,13 @@ public static class ClipboardService
         }
     }
 
-    public static void Clear()
+    /// <summary>Identifies what's on the clipboard now, for <see cref="ClearIfUnchanged"/>.</summary>
+    public static uint Version => NativeMethods.GetClipboardSequenceNumber();
+
+    /// <summary>Clears the clipboard, unless something else was copied since <paramref name="version"/>.</summary>
+    public static void ClearIfUnchanged(uint version)
     {
+        if (Version != version) return;
         try { Clipboard.Clear(); } catch { /* clipboard busy */ }
     }
 }

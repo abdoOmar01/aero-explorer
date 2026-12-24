@@ -8,12 +8,22 @@ namespace AeroExplorer;
 public partial class App : Application
 {
     /// <summary>
-    /// Usage: AeroExplorer.exe [folder ...] [--view details|icons]   (each folder opens in its own tab)
+    /// Usage: AeroExplorer.exe [folder ...] [--view details|icons]   (each folder opens in its own tab;
+    /// a file opens its folder with the file selected)
     /// </summary>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex) ErrorLog.Write(ex);
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            ErrorLog.Write(args.Exception);
+            args.SetObserved();
+        };
         FolderIcons.Initialize();
 
         var startPaths = new List<string>();
@@ -29,7 +39,7 @@ public partial class App : Application
             }
             else if (!arg.StartsWith("--"))
             {
-                startPaths.Add(arg);
+                startPaths.Add(Locations.ResolveArgument(arg, Environment.CurrentDirectory));
             }
         }
 
@@ -38,9 +48,21 @@ public partial class App : Application
         window.Show();
     }
 
+    private static bool _showingError;
+
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show(e.Exception.Message, "AeroExplorer", MessageBoxButton.OK, MessageBoxImage.Warning);
+        ErrorLog.Write(e.Exception);
         e.Handled = true;
+        if (_showingError) return; // one message at a time, even if the same error keeps coming
+        _showingError = true;
+        try
+        {
+            MessageBox.Show(e.Exception.Message, "AeroExplorer", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _showingError = false;
+        }
     }
 }

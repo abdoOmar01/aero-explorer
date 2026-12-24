@@ -103,7 +103,12 @@ public partial class FileListView : UserControl
     }
 
     private void OnSelectRequested(IReadOnlyList<FileItemViewModel> items, bool edit) =>
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => SelectItems(items, edit, focus: true));
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            // Don't take the keyboard away from someone typing in the address or search box.
+            bool typing = Keyboard.FocusedElement is TextBox box && !IsAncestorOf(box);
+            SelectItems(items, edit, focus: edit || !typing);
+        });
 
     private void SelectItems(IReadOnlyList<FileItemViewModel> items, bool edit, bool focus)
     {

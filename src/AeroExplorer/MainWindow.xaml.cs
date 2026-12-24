@@ -113,6 +113,11 @@ public partial class MainWindow : Window
     {
         switch (e.PropertyName)
         {
+            case nameof(MainViewModel.GlassEnabled) when GlassEffect.NeedsReopen(this, _vm.GlassEnabled) && FileOperationService.IsBusy:
+                // The operation's progress and question windows belong to this window.
+                _vm.ShowError("Glass can be switched once the current file operation has finished.");
+                Dispatcher.BeginInvoke(() => _vm.GlassEnabled = AllowsTransparency);
+                break;
             case nameof(MainViewModel.GlassEnabled) when GlassEffect.NeedsReopen(this, _vm.GlassEnabled):
                 // Let the switch finish its click before the window is replaced.
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, ReopenWindow);
@@ -404,7 +409,30 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (!_handedOver) SaveSettings();
+        if (_handedOver) return;
+        SaveSettings();
+        if (!FileOperationService.IsBusy) return;
+
+        // Closing now would stop a copy or move halfway, so wait for it.
+        e.Cancel = true;
+        _vm.ShowError("A file operation is still running. AeroExplorer will close when it finishes.");
+        if (_closeWhenIdle) return;
+        _closeWhenIdle = true;
+        FileOperationService.BecameIdle += CloseNow;
+        if (!FileOperationService.IsBusy) CloseNow(); // it finished in the meantime
+    }
+
+    private bool _closeWhenIdle;
+
+    private void CloseNow()
+    {
+        FileOperationService.BecameIdle -= CloseNow;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_closeWhenIdle) return;
+            _closeWhenIdle = false;
+            Close();
+        });
     }
 
     private void SaveSettings()
@@ -416,10 +444,10 @@ public partial class MainWindow : Window
         _settings.Height = bounds.Height;
         _settings.Maximized = WindowState == WindowState.Maximized;
         _settings.SidebarWidth = SidebarColumn.ActualWidth;
-        var tabPaths = _vm.Tabs.Select(t => t.CurrentPath).Where(p => !string.IsNullOrEmpty(p)).ToList();
+        var tabPaths = _vm.Tabs.Select(t => t.SavedPath).OfType<string>().ToList();
         _settings.TabPaths = tabPaths;
         _settings.SelectedTabIndex = Tab != null ? Math.Max(0, _vm.Tabs.IndexOf(Tab)) : 0;
-        _settings.LastPath = Tab?.CurrentPath is { Length: > 0 } current ? current : null;
+        _settings.LastPath = Tab?.SavedPath;
         _settings.ViewMode = Tab?.ViewMode ?? _vm.DefaultViewMode;
         _settings.ShowHidden = _vm.ShowHidden;
         _settings.GlassEnabled = _vm.GlassEnabled;

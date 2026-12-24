@@ -118,6 +118,10 @@ internal static class NativeMethods
     [DllImport("shell32.dll")]
     public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid rfid, uint dwFlags, IntPtr hToken, out IntPtr ppszPath);
 
+    /// <summary>Changes every time anything is put on the clipboard.</summary>
+    [DllImport("user32.dll")]
+    public static extern uint GetClipboardSequenceNumber();
+
     // ---- Menus ----------------------------------------------------------------------------
     public const uint MF_STRING = 0x0;
     public const uint MF_CHECKED = 0x8;
@@ -319,6 +323,13 @@ internal interface IFileOperation
     void PerformOperations();
     [return: MarshalAs(UnmanagedType.Bool)]
     bool GetAnyOperationsAborted();
+}
+
+[ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IShellLinkW
+{
+    // Only the first method is used; the rest of the interface is left out.
+    [PreserveSig] int GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
 }
 
 [ComImport, Guid("000214E6-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

@@ -50,14 +50,10 @@ public partial class MainViewModel : ObservableObject
         BuildTree();
         if (paths.Count == 0) paths = [null];
 
-        var opened = paths.Select(p => (Tab: AddTab(), Path: p)).ToList();
-        SelectedTab = opened[Math.Clamp(selectedIndex, 0, opened.Count - 1)].Tab;
-
-        // The visible tab first, so it shows up as fast as possible.
-        var visible = opened.First(o => o.Tab == SelectedTab);
-        await visible.Tab.OpenStartAsync(visible.Path);
-        foreach (var (tab, path) in opened.Where(o => o.Tab != SelectedTab))
-            await tab.OpenStartAsync(path);
+        // Only the visible tab loads now; the others load when they're first looked at.
+        foreach (var path in paths) AddTab().SetPending(Locations.FromPath(path) ?? path ?? Locations.ThisPc);
+        SelectedTab = Tabs[Math.Clamp(selectedIndex, 0, Tabs.Count - 1)];
+        await SelectedTab.EnsureLoadedAsync();
     }
 
     private void BuildTree()
@@ -108,13 +104,14 @@ public partial class MainViewModel : ObservableObject
 
         int index = Tabs.IndexOf(tab);
         if (index < 0) return;
-        tab.Close();
 
         if (Tabs.Count == 1)
         {
+            // The window may have to stay open for a moment (a copy is running), so the tab stays usable.
             LastTabClosed?.Invoke(this, EventArgs.Empty);
             return;
         }
+        tab.Close();
 
         if (tab == SelectedTab) SelectedTab = Tabs[index + 1 < Tabs.Count ? index + 1 : index - 1];
         Tabs.RemoveAt(index);
@@ -147,6 +144,7 @@ public partial class MainViewModel : ObservableObject
         {
             newValue.IsSelected = true;
             newValue.OpenedInBackgroundFrom = null;
+            _ = newValue.EnsureLoadedAsync();
         }
     }
 
