@@ -22,6 +22,17 @@ public partial class MainWindow : Window
 
     private readonly bool _adoptedTabs;
     private readonly bool _keepView;
+
+    /// <summary>Too narrow for the labels of the toolbar buttons.</summary>
+    public bool IsNarrow
+    {
+        get => (bool)GetValue(IsNarrowProperty);
+        set => SetValue(IsNarrowProperty, value);
+    }
+
+    public static readonly DependencyProperty IsNarrowProperty =
+        DependencyProperty.Register(nameof(IsNarrow), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
     private bool _openSettingsOnLoad;
 
     public MainWindow(AppSettings settings, IReadOnlyList<string> startPaths, ViewMode? forcedView)
@@ -60,7 +71,13 @@ public partial class MainWindow : Window
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         StateChanged += (_, _) => UpdateMaximizedLayout();
-        SizeChanged += (_, _) => UpdateMaximizedLayout();
+        SizeChanged += (_, _) =>
+        {
+            UpdateMaximizedLayout();
+            IsNarrow = ActualWidth < 1000;
+        };
+        _vm.Confirm = question =>
+            MessageBox.Show(this, question, "AeroExplorer", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
         DpiChanged += (_, _) =>
         {
             UpdateMaximizedLayout();

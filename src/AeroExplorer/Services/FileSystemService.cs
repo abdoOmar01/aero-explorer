@@ -54,10 +54,18 @@ public static class FileSystemService
         foreach (var info in dir.EnumerateFileSystemInfos("*", options))
         {
             ct.ThrowIfCancellationRequested();
+            if (IsProtected(info.Attributes)) continue;
             result.Add(CreateEntry(info));
         }
         return result;
     }
+
+    /// <summary>
+    /// Windows' own files, like desktop.ini and System Volume Information (both hidden and system).
+    /// Like Explorer, "Hidden items" doesn't show these.
+    /// </summary>
+    public static bool IsProtected(FileAttributes attributes) =>
+        (attributes & (FileAttributes.Hidden | FileAttributes.System)) == (FileAttributes.Hidden | FileAttributes.System);
 
     /// <summary>A listing row for a file or folder (shared by folder listings and search).</summary>
     public static FileEntry CreateEntry(FileSystemInfo info)
@@ -144,7 +152,8 @@ public static class FileSystemService
         };
         try
         {
-            var dirs = Directory.EnumerateDirectories(path, "*", options).Take(limit).ToList();
+            var dirs = new DirectoryInfo(path).EnumerateDirectories("*", options)
+                .Where(d => !IsProtected(d.Attributes)).Take(limit).Select(d => d.FullName).ToList();
             dirs.Sort(NaturalComparer.Instance);
             return dirs;
         }

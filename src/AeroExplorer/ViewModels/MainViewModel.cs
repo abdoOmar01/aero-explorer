@@ -40,6 +40,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>View mode for tabs opened from scratch (the last one the user picked).</summary>
     public ViewMode DefaultViewMode { get; set; } = ViewMode.Details;
 
+    /// <summary>Asks the user a yes-or-no question (the window provides this).</summary>
+    public Func<string, bool> Confirm { get; set; } = _ => true;
+
     public FolderViewStore FolderViews { get; }
     public PinnedFolders Pins { get; }
 

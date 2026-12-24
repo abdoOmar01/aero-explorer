@@ -157,4 +157,7 @@ public partial class TreeNodeViewModel : ObservableObject
 
     /// <summary>This node and everything loaded below it.</summary>
     public IEnumerable<TreeNodeViewModel> Loaded() => Children.SelectMany(c => c.Loaded()).Prepend(this);
+
+    /// <summary>What screen readers call it.</summary>
+    public override string ToString() => Name;
 }

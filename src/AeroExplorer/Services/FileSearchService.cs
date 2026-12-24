@@ -43,12 +43,12 @@ public static class FileSearchService
             ShouldIncludePredicate = (ref FileSystemEntry entry) =>
             {
                 ct.ThrowIfCancellationRequested();
-                return matcher.IsMatch(entry.FileName) &&
+                return !FileSystemService.IsProtected(entry.Attributes) && matcher.IsMatch(entry.FileName) &&
                        !IsRoot(entry.Directory, rootFull);
             },
             // Junctions and symbolic links can loop back on themselves; don't follow them.
             ShouldRecursePredicate = (ref FileSystemEntry entry) =>
-                (entry.Attributes & FileAttributes.ReparsePoint) == 0,
+                (entry.Attributes & FileAttributes.ReparsePoint) == 0 && !FileSystemService.IsProtected(entry.Attributes),
         };
 
         var batch = new List<FileEntry>();

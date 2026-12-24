@@ -902,6 +902,9 @@ public partial class TabViewModel : ObservableObject
         _ = RefreshCoreAsync(fromWatcher: true);
     }
 
+    /// <summary>What screen readers call it.</summary>
+    public override string ToString() => CurrentName;
+
     /// <summary>Stops watching and loading once the tab is closed.</summary>
     public void Close()
     {
@@ -936,14 +939,20 @@ public partial class TabViewModel : ObservableObject
             _ = OpenAsync(selected[0]);
         else if (folder != null)
             _ = OpenAsync(folder);
-        else
+        else if (ConfirmOpening(selected.Count, "files"))
             foreach (var item in selected) LaunchFile(item.FullPath);
     }
+
+    /// <summary>Opening a lot at once is usually a slip, like pressing Enter after Ctrl+A.</summary>
+    private bool ConfirmOpening(int count, string what) =>
+        count <= 15 || _main.Confirm($"Open {count:N0} {what} at once?");
 
     /// <summary>Opens every selected folder in its own background tab.</summary>
     public void OpenSelectedFoldersInNewTabs()
     {
-        foreach (var folder in _selectedItems.Where(i => i.IsDirectory).ToList())
+        var folders = _selectedItems.Where(i => i.IsDirectory).ToList();
+        if (!ConfirmOpening(folders.Count, "tabs")) return;
+        foreach (var folder in folders)
             _main.OpenTab(folder.FullPath, activate: false);
     }
 

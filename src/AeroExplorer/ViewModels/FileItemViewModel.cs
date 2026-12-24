@@ -147,4 +147,7 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
             OnPropertyChanged(nameof(SizeText));
         }
     }
+
+    /// <summary>What screen readers call it.</summary>
+    public override string ToString() => Name;
 }

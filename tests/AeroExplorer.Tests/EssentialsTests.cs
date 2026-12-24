@@ -30,6 +30,29 @@ public class NameMatcherTests
     }
 }
 
+public class ProtectedFilesTests
+{
+    [Fact]
+    public async Task StayHiddenEvenWithHiddenItemsOn()
+    {
+        using var temp = new TempFolder();
+        temp.File("normal.txt");
+        File.SetAttributes(temp.File("hidden.txt"), FileAttributes.Hidden);
+        File.SetAttributes(temp.File("desktop.ini"), FileAttributes.Hidden | FileAttributes.System);
+        string secret = temp.Folder("secret");
+        File.WriteAllText(Path.Combine(secret, "inside.txt"), "x");
+        File.SetAttributes(secret, FileAttributes.Hidden | FileAttributes.System);
+
+        var shown = await FileSystemService.EnumerateAsync(temp.Path, showHidden: true, default);
+        Assert.Equal(["hidden.txt", "normal.txt"], shown.Select(f => f.Name).Order());
+        Assert.Empty(FileSystemService.GetSubfolders(temp.Path, showHidden: true));
+        var found = new List<string>();
+        await FileSearchService.SearchAsync(temp.Path, "*.*", showHidden: true, batch => found.AddRange(batch.Select(f => f.Name)), default);
+        Assert.DoesNotContain("inside.txt", found);
+        foreach (var path in Directory.GetFileSystemEntries(temp.Path)) File.SetAttributes(path, FileAttributes.Normal);
+    }
+}
+
 public class FolderViewStoreTests
 {
     [Fact]

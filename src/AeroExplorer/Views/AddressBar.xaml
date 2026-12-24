@@ -34,11 +34,11 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Style="{StaticResource CrumbButton}" Click="OnCrumbClick" ToolTip="{Binding Path}"
+                                        <Button Style="{StaticResource CrumbButton}" Click="OnCrumbClick" ToolTip="{Binding Path}" AutomationProperties.Name="{Binding Name}"
                                                 AllowDrop="True" DragEnter="OnCrumbDragOver" DragOver="OnCrumbDragOver" Drop="OnCrumbDrop">
                                             <TextBlock Text="{Binding Name}"/>
                                         </Button>
-                                        <Button Style="{StaticResource CrumbChevron}" Click="OnChevronClick"/>
+                                        <Button Style="{StaticResource CrumbChevron}" Click="OnChevronClick" AutomationProperties.Name="{Binding Name, StringFormat=Folders in {0}}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
