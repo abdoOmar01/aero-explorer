@@ -28,7 +28,10 @@ public static class ContextMenuBuilder
         open.FontWeight = FontWeights.SemiBold;
         menu.Items.Add(open);
         if (folders.Count > 0)
+        {
             menu.Items.Add(Item(folders.Count == 1 ? "Open in new _tab" : "Open in new _tabs", "IconNewTab", tab.OpenSelectedFoldersInNewTabs));
+            if (folders.Count == items.Count) menu.Items.Add(PinItem(tab.Main, paths));
+        }
         if (single is { IsDirectory: false })
             menu.Items.Add(Item("Open _with…", "IconOpenWith", () => tab.LaunchFile(single.FullPath, "openas")));
         if (single is { FolderText.Length: > 0 })
@@ -84,6 +87,8 @@ public static class ContextMenuBuilder
         menu.Items.Add(sort);
 
         menu.Items.Add(Item("R_efresh", "IconRefresh", command: tab.RefreshCommand, gesture: "F5"));
+        if (tab.Main.UndoCommand.CanExecute(null))
+            menu.Items.Add(Item(tab.Main.UndoText.Replace("Undo", "_Undo"), "IconUndo", command: tab.Main.UndoCommand, gesture: "Ctrl+Z"));
 
         if (tab.CanCreateHere())
         {
@@ -91,7 +96,11 @@ public static class ContextMenuBuilder
             var paste = Item("_Paste", "IconPaste", command: tab.PasteCommand, gesture: "Ctrl+V");
             paste.IsEnabled = ClipboardHasFiles();
             menu.Items.Add(paste);
-            menu.Items.Add(Item("New _folder", "IconNewFolder", command: tab.NewFolderCommand, gesture: "Ctrl+Shift+N"));
+            var create = Item("Ne_w", "IconNewFile");
+            create.Items.Add(Item("_Folder", "IconNewFolder", command: tab.NewFolderCommand, gesture: "Ctrl+Shift+N"));
+            create.Items.Add(new Separator());
+            AddNewFileItems(create.Items, tab);
+            menu.Items.Add(create);
         }
 
         menu.Items.Add(new Separator());
@@ -100,6 +109,7 @@ public static class ContextMenuBuilder
         if (!tab.IsThisPc)
         {
             menu.Items.Add(Item("Copy as p_ath", "IconCopyPath", () => CopyText(tab, tab.CurrentPath)));
+            menu.Items.Add(PinItem(tab.Main, [tab.CurrentPath]));
             menu.Items.Add(Item("P_roperties", "IconProperties", () => tab.ShowProperties([tab.CurrentPath])));
         }
         menu.Items.Add(new Separator());
@@ -111,6 +121,7 @@ public static class ContextMenuBuilder
     /// <summary>Menu for a folder or drive in the navigation tree (null for headings).</summary>
     public static ContextMenu? ForTreeNode(MainViewModel main, TreeNodeViewModel node, Point nativeScreenPoint)
     {
+        if (node.IsRecycleBin) return ForRecycleBin(main);
         if (!node.IsNavigable || node.IsPlaceholder) return null;
         string path = node.Path!;
         var menu = new ContextMenu();
@@ -119,6 +130,21 @@ public static class ContextMenuBuilder
         open.FontWeight = FontWeights.SemiBold;
         menu.Items.Add(open);
         menu.Items.Add(Item("Open in new _tab", "IconNewTab", () => main.OpenTab(path, activate: true)));
+
+        if (path != Locations.ThisPc)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(PinItem(main, [path]));
+            if (node.IsPinned)
+            {
+                foreach (var (label, step) in new[] { ("Move _up", -1), ("Move _down", +1) })
+                {
+                    var move = Item(label, (string?)null, () => main.Pins.Move(path, step));
+                    move.IsEnabled = main.Pins.CanMove(path, step);
+                    menu.Items.Add(move);
+                }
+            }
+        }
 
         if (path != Locations.ThisPc)
         {
@@ -146,6 +172,54 @@ public static class ContextMenuBuilder
         }
         return menu;
     }
+
+    private static ContextMenu ForRecycleBin(MainViewModel main)
+    {
+        var menu = new ContextMenu();
+        var open = Item("_Open", (string?)null, () => OpenRecycleBin(main));
+        open.FontWeight = FontWeights.SemiBold;
+        menu.Items.Add(open);
+        menu.Items.Add(new Separator());
+        var empty = Item("_Empty Recycle Bin…", "IconDelete", () => RecycleBin.Empty(main.OwnerHandle));
+        empty.IsEnabled = !RecycleBin.IsEmpty;
+        menu.Items.Add(empty);
+        return menu;
+    }
+
+    public static void OpenRecycleBin(MainViewModel main)
+    {
+        try
+        {
+            RecycleBin.Open();
+        }
+        catch (Exception ex)
+        {
+            main.ShowError("Couldn't open the Recycle Bin: " + ex.Message);
+        }
+    }
+
+    /// <summary>The kinds of file that can be created, for the toolbar's New file button.</summary>
+    public static ContextMenu ForNew(TabViewModel tab)
+    {
+        var menu = new ContextMenu();
+        AddNewFileItems(menu.Items, tab);
+        return menu;
+    }
+
+    private static async void AddNewFileItems(ItemCollection items, TabViewModel tab)
+    {
+        items.Add(TemplateItem(NewFileTemplates.Text));
+        // Normally read long ago; otherwise the rest joins the open menu a moment later.
+        foreach (var template in (await NewFileTemplates.LoadAsync()).Skip(1)) items.Add(TemplateItem(template));
+
+        MenuItem TemplateItem(NewFileTemplate template) =>
+            Item(template.TypeName.Replace("_", "__"), ShellIconService.GetGenericIcon("file" + template.Extension, isDirectory: false),
+                () => _ = tab.NewFileAsync(template));
+    }
+
+    private static MenuItem PinItem(MainViewModel main, IReadOnlyList<string> folders) => folders.All(main.Pins.Contains)
+        ? Item("Un_pin from Quick access", "IconPin", () => main.Pins.Unpin(folders))
+        : Item("_Pin to Quick access", "IconPin", () => main.Pins.Pin(folders));
 
     /// <summary>Opens a menu at the mouse pointer, or (for the keyboard) at a point of the target.</summary>
     public static void Open(ContextMenu menu, UIElement target, Point? atTargetPoint = null)

@@ -168,6 +168,12 @@
                             <TextBlock Text="New folder" Margin="5,0,0,0"/>
                         </StackPanel>
                     </Button>
+                    <Button Style="{StaticResource ToolButton}" Click="OnNewFileClick" IsEnabled="{Binding CanCreate}" ToolTip="New file">
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{StaticResource IconNewFile}" Width="16" Height="16"/>
+                            <TextBlock Text="New file ▾" Margin="5,0,0,0"/>
+                        </StackPanel>
+                    </Button>
                     <Rectangle Style="{StaticResource ToolSeparator}"/>
                     <Button Style="{StaticResource ToolButton}" Command="{Binding CutCommand}" ToolTip="Cut (Ctrl+X)">
                         <StackPanel Orientation="Horizontal">
@@ -197,6 +203,13 @@
                         <StackPanel Orientation="Horizontal">
                             <Image Source="{StaticResource IconDelete}" Width="16" Height="16"/>
                             <TextBlock Text="Delete" Margin="5,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Command="{Binding Main.UndoCommand}" ToolTipService.ShowOnDisabled="True"
+                            ToolTip="{Binding Main.UndoText}">
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{StaticResource IconUndo}" Width="16" Height="16"/>
+                            <TextBlock Text="Undo" Margin="5,0,0,0"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>

@@ -243,6 +243,22 @@ public partial class FileListView : UserControl
         else if (!show && shown) grid.Columns.Remove(_folderColumn);
     }
 
+    /// <summary>Column widths by name, to be saved and restored.</summary>
+    public Dictionary<string, double>? ColumnWidths
+    {
+        get => NamedColumns.ToDictionary(c => c.Name, c => Math.Round(c.Column.ActualWidth > 0 ? c.Column.ActualWidth : c.Column.Width));
+        set
+        {
+            foreach (var (name, column) in NamedColumns)
+            {
+                if (value != null && value.TryGetValue(name, out double width) && width is >= 30 and <= 3000) column.Width = width;
+            }
+        }
+    }
+
+    private (string Name, GridViewColumn Column)[] NamedColumns =>
+        [("Name", NameColumn), ("Modified", ModifiedColumn), ("Type", TypeColumn), ("Size", SizeColumn)];
+
     private void UpdateHeaders()
     {
         var sort = _vm?.SortColumn ?? SortColumn.Name;

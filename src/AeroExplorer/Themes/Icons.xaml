@@ -214,6 +214,55 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <!-- Undo: blue arrow curling back -->
+    <DrawingImage x:Key="IconUndo">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Geometry="M5,5.5 L9.5,5.5 A4,4 0 0 1 9.5,13.5 L5.5,13.5">
+                    <GeometryDrawing.Pen><Pen Brush="#1E6FC0" Thickness="2.2" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}" Geometry="M1,5.5 L6.3,1.6 L6.3,9.4 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#13579C" Thickness="0.7" LineJoin="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- New file: a sheet of paper with a green plus -->
+    <DrawingImage x:Key="IconNewFile">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconPaperBrush}" Geometry="M2.5,0.5 L8.5,0.5 L12.5,4.5 L12.5,14.5 L2.5,14.5 Z M8.5,0.5 L8.5,4.5 L12.5,4.5">
+                    <GeometryDrawing.Pen><Pen Brush="#4F7FA8" Thickness="1"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconGreenBrush}">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="12,12" RadiusX="3.6" RadiusY="3.6"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Pen><Pen Brush="#24770F" Thickness="0.8"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M10,12 L14,12 M12,10 L12,14">
+                    <GeometryDrawing.Pen><Pen Brush="White" Thickness="1.4"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Pin: a red pushpin -->
+    <DrawingImage x:Key="IconPin">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Geometry="M8,10 L8,15.2">
+                    <GeometryDrawing.Pen><Pen Brush="#5B7183" Thickness="1.4" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="{StaticResource IconRedBrush}" Geometry="M5,1 L11,1 L11,2.8 L10,3.6 L10,6.4 L12.6,8.6 L12.6,10.2 L3.4,10.2 L3.4,8.6 L6,6.4 L6,3.6 L5,2.8 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#9C2015" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- Up: blue arrow -->
     <DrawingImage x:Key="IconUp">
         <DrawingImage.Drawing>

@@ -22,6 +22,11 @@ public sealed class AppSettings
     public double GlassAmount { get; set; } = 0.5;
     public bool GlassBlur { get; set; }
 
+    /// <summary>Quick access folders, or null for the standard ones.</summary>
+    public List<string>? PinnedFolders { get; set; }
+    public List<FolderView>? FolderViews { get; set; }
+    public Dictionary<string, double>? ColumnWidths { get; set; }
+
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private static string FilePath => Path.Combine(

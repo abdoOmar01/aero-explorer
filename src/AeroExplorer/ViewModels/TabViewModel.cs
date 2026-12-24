@@ -213,9 +213,10 @@ public partial class TabViewModel : ObservableObject
         var cts = _navigationCts = new CancellationTokenSource();
         IsLoading = true;
 
+        FolderView? remembered = null;
         List<FileItemViewModel>? loaded = null;
         (string Name, ImageSource? Icon) location = ("", null);
-        var sort = (Column: SortColumn, Ascending: SortAscending);
+        var sort = (Column: SortColumn.Name, Ascending: true);
         var started = DateTime.UtcNow;
         Exception? error = null;
         try
@@ -226,6 +227,8 @@ public partial class TabViewModel : ObservableObject
                 path = Locations.GetParent(path) ?? path;
             }
             string folder = path;
+            remembered = _main.FolderViews.Get(folder);
+            if (remembered != null) sort = (remembered.Sort, remembered.Ascending);
             var entries = await FileSystemService.EnumerateAsync(folder, ShowHidden, cts.Token);
             // Sorting and building the rows here keeps large folders from freezing the window.
             (loaded, location) = await Task.Run(() =>
@@ -284,7 +287,14 @@ public partial class TabViewModel : ObservableObject
         GoUpCommand.NotifyCanExecuteChanged();
         PasteCommand.NotifyCanExecuteChanged();
         NewFolderCommand.NotifyCanExecuteChanged();
+        CanCreate = CanCreateHere();
 
+        _applyingView = true;
+        SortColumn = sort.Column;
+        SortAscending = sort.Ascending;
+        if (!KeepView) ViewMode = remembered?.View ?? _main.DefaultViewMode;
+        KeepView = false;
+        _applyingView = false;
         _allItems = loaded;
         _sortedBy = sort;
         _selectedItems = [];
@@ -299,6 +309,25 @@ public partial class TabViewModel : ObservableObject
             if (match != null) SelectRequested?.Invoke([match], false);
         }
         return NavigationResult.Succeeded;
+    }
+
+    // ---- The view and sort order of each folder ----------------------------------------------
+
+    private bool _applyingView;
+
+    /// <summary>Keeps the view asked for on the command line for the first folder.</summary>
+    public bool KeepView { get; set; }
+
+    partial void OnViewModeChanged(ViewMode value)
+    {
+        if (_applyingView || CurrentPath.Length == 0) return;
+        _main.DefaultViewMode = value;
+        RememberView();
+    }
+
+    private void RememberView()
+    {
+        if (CurrentPath.Length > 0) _main.FolderViews.Set(new FolderView(CurrentPath, ViewMode, SortColumn, SortAscending));
     }
 
     private bool CanGoBack() => _history.CanGoBack;
@@ -564,6 +593,7 @@ public partial class TabViewModel : ObservableObject
 
     private async void ApplySort()
     {
+        RememberView();
         var items = _allItems;
         var sort = (SortColumn, SortAscending);
         if (items.Count >= SortInBackgroundFrom && _sortedBy != sort)
@@ -602,8 +632,9 @@ public partial class TabViewModel : ObservableObject
         }
         IEnumerable<FileItemViewModel> query = _allItems;
         string filter = SearchText.Trim();
+        var matcher = new NameMatcher(filter);
         if (filter.Length > 0)
-            query = query.Where(i => i.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
+            query = query.Where(i => matcher.IsMatch(i.Name))
                          .Concat(_searchResults);
 
         var list = query.ToList();
@@ -750,6 +781,7 @@ public partial class TabViewModel : ObservableObject
         }
         foreach (var gone in existing.Values) gone.Detach();
         foldersChanged |= existing.Values.Any(i => i.IsDirectory);
+        if (foldersChanged && !IsThisPc) _main.RefreshTreeFolder(path);
 
         _allItems = merged;
         _sortedBy = sort;
@@ -785,7 +817,21 @@ public partial class TabViewModel : ObservableObject
             return;
         }
         _watcher = watcher;
+        _main.OnWatching(path);
         if (await Task.Run(() => ChangedSince(path, listedAt))) ScheduleRefresh(watcher);
+    }
+
+    /// <summary>Lets go of the folder so its drive can be ejected.</summary>
+    public void PauseWatching()
+    {
+        _refreshCts?.Cancel();
+        _watcher?.Dispose();
+        _watcher = null;
+    }
+
+    public void ResumeWatching()
+    {
+        if (_watcher == null && !_closed && CurrentPath.Length > 0) _ = StartWatcherAsync(CurrentPath, DateTime.UtcNow);
     }
 
     private FileSystemWatcher? CreateWatcher(string path)
@@ -929,6 +975,17 @@ public partial class TabViewModel : ObservableObject
 
     private bool HasFileSelection() => _selectedItems.Count > 0 && !IsThisPc;
     private bool CanRename() => _selectedItems.Count == 1 && !IsThisPc && !_selectedItems[0].IsDrive;
+    /// <summary>Same as <see cref="CanCreateHere"/>, for the toolbar.</summary>
+    [ObservableProperty] private bool canCreate;
+
+    /// <summary>Selects the items at these paths, if they're listed.</summary>
+    public void SelectPaths(IEnumerable<string> paths)
+    {
+        var wanted = new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase);
+        var found = Items.Where(i => wanted.Contains(i.FullPath)).ToList();
+        if (found.Count > 0) SelectRequested?.Invoke(found, false);
+    }
+
     public bool CanCreateHere() => !string.IsNullOrEmpty(CurrentPath) && !IsThisPc;
     public bool CanRenameSelection => CanRename();
 
@@ -989,7 +1046,8 @@ public partial class TabViewModel : ObservableObject
 
         try
         {
-            await FileOperationService.DeleteAsync(OwnerHandle, targets.Select(t => t.FullPath).ToList(), toRecycleBin);
+            var result = await FileOperationService.DeleteAsync(OwnerHandle, targets.Select(t => t.FullPath).ToList(), toRecycleBin);
+            _main.RecordForUndo(FileChangeKind.Delete, result);
         }
         catch (Exception ex)
         {
@@ -1033,7 +1091,7 @@ public partial class TabViewModel : ObservableObject
         string newPath = Path.Combine(Path.GetDirectoryName(item.FullPath) ?? CurrentPath, newName);
         try
         {
-            await FileOperationService.RenameAsync(OwnerHandle, item.FullPath, newName);
+            _main.RecordForUndo(FileChangeKind.Rename, await FileOperationService.RenameAsync(OwnerHandle, item.FullPath, newName));
         }
         catch (Exception ex)
         {
@@ -1047,23 +1105,32 @@ public partial class TabViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanCreateHere))]
-    private async Task NewFolderAsync()
+    private Task NewFolderAsync() => CreateAsync("the folder", folder =>
     {
-        string folder = CurrentPath;
-        string name = "New folder";
-        for (int n = 2; Directory.Exists(Path.Combine(folder, name)) || File.Exists(Path.Combine(folder, name)); n++)
-            name = $"New folder ({n})";
+        string path = NewFileTemplate.FreePath(folder, "New folder");
+        Directory.CreateDirectory(path);
+        return path;
+    });
 
-        string path = Path.Combine(folder, name);
+    /// <summary>Creates a file of one of the types in the New menu.</summary>
+    public Task NewFileAsync(NewFileTemplate template) => CreateAsync("the file", template.CreateIn);
+
+    /// <summary>Makes a new item in this folder, then selects it with its name ready to be typed.</summary>
+    private async Task CreateAsync(string what, Func<string, string> create)
+    {
+        if (!CanCreateHere()) return;
+        string folder = CurrentPath, path;
         try
         {
-            Directory.CreateDirectory(path);
+            path = await Task.Run(() => create(folder));
         }
         catch (Exception ex)
         {
-            ShowError("Couldn't create the folder: " + ex.Message);
+            ShowError($"Couldn't create {what}: {ex.Message}");
             return;
         }
+        _main.RecordForUndo(FileChangeKind.New, [new FileChange("", path)]);
+        if (CurrentPath != folder) return;
 
         if (SearchText.Length > 0) SearchText = "";
         await RefreshAsync();
