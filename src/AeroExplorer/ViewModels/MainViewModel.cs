@@ -53,7 +53,7 @@ public partial class MainViewModel : ObservableObject
     public StaWorkQueue IconQueue { get; } = new("IconLoader", 1);
     public StaWorkQueue ThumbnailQueue { get; } = new("ThumbnailLoader", 2);
 
-    public ThumbnailCache Thumbnails { get; } = new(capacity: 16_000_000);
+    public ThumbnailCache Thumbnails { get; } = new(capacity: 6_500_000); // about 600 large thumbnails at 125% scaling
 
     /// <summary>Scaling of the screen the window is on, so thumbnails are loaded in real pixels.</summary>
     public double ScreenScale { get; set; } = 1;
