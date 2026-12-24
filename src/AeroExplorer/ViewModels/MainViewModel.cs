@@ -37,6 +37,11 @@ public partial class MainViewModel : ObservableObject
     public StaWorkQueue IconQueue { get; } = new("IconLoader", 1);
     public StaWorkQueue ThumbnailQueue { get; } = new("ThumbnailLoader", 2);
 
+    public ThumbnailCache Thumbnails { get; } = new(capacity: 600);
+
+    /// <summary>Thumbnail size in real pixels, following the scaling of the screen the window is on.</summary>
+    public int ThumbnailPixelSize { get; set; } = 128;
+
     public ObservableCollection<TabViewModel> Tabs { get; } = [];
     public ObservableCollection<TreeNodeViewModel> TreeRoots { get; } = [];
 

@@ -5,6 +5,18 @@ using AeroExplorer.Interop;
 
 namespace AeroExplorer.Services;
 
+/// <summary>What sorting needs to know about a file, folder or drive.</summary>
+public interface IFileRow
+{
+    string Name { get; }
+    string FullPath { get; }
+    string TypeName { get; }
+    bool IsDirectory { get; }
+    bool IsDrive { get; }
+    long Size { get; }
+    DateTime Modified { get; }
+}
+
 /// <summary>One row of a folder listing, built on a background thread.</summary>
 public sealed record FileEntry(
     string Name,
@@ -16,7 +28,7 @@ public sealed record FileEntry(
     string TypeName,
     ImageSource? Icon,
     bool IsDrive = false,
-    string? SizeDisplay = null);
+    string? SizeDisplay = null) : IFileRow;
 
 public static class FileSystemService
 {
@@ -63,50 +75,60 @@ public static class FileSystemService
             isDir ? FolderIcons.Get(info.FullName) : ShellIconService.GetGenericIcon(info.Name, isDir));
     }
 
-    private static List<FileEntry> EnumerateDrives()
+    // A disconnected network drive can take half a minute to give up; the others shouldn't wait for it.
+    private static readonly TimeSpan DriveTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>The drives, each looked at on its own thread. Ones that don't answer in time are still listed.</summary>
+    public static List<FileEntry> EnumerateDrives()
     {
-        var result = new List<FileEntry>();
-        foreach (var drive in DriveInfo.GetDrives())
+        var drives = DriveInfo.GetDrives();
+        var details = drives.Select(d => Task.Run(() => ReadDrive(d))).ToArray();
+        try
         {
-            string root = drive.Name;
-            string type = drive.DriveType switch
-            {
-                DriveType.Fixed => "Local Disk",
-                DriveType.Removable => "Removable Disk",
-                DriveType.Network => "Network Drive",
-                DriveType.CDRom => "CD Drive",
-                DriveType.Ram => "RAM Disk",
-                _ => "Drive",
-            };
-
-            long total = 0;
-            string? sizeText = null;
-            try
-            {
-                if (drive.IsReady)
-                {
-                    total = drive.TotalSize;
-                    sizeText = $"{Formatting.HumanSize(drive.AvailableFreeSpace)} free of {Formatting.HumanSize(total)}";
-                }
-            }
-            catch
-            {
-                // Disconnected network drives and empty card readers throw; list them anyway.
-            }
-
-            result.Add(new FileEntry(
-                ShellIconService.GetDisplayName(root) ?? root,
-                root,
-                IsDirectory: true,
-                total,
-                default,
-                FileAttributes.Directory,
-                type,
-                ShellIconService.GetIconForPath(root),
-                IsDrive: true,
-                SizeDisplay: sizeText));
+            Task.WaitAll(details, DriveTimeout);
         }
-        return result;
+        catch (AggregateException)
+        {
+            // Handled per drive below.
+        }
+        return drives.Select((drive, i) => details[i].IsCompletedSuccessfully
+            ? details[i].Result
+            : DriveEntry(drive, drive.Name.TrimEnd('\\'), 0, "Not responding", null)).ToList();
+    }
+
+    private static FileEntry ReadDrive(DriveInfo drive)
+    {
+        long total = 0;
+        string? sizeText = null;
+        try
+        {
+            if (drive.IsReady)
+            {
+                total = drive.TotalSize;
+                sizeText = $"{Formatting.HumanSize(drive.AvailableFreeSpace)} free of {Formatting.HumanSize(total)}";
+            }
+        }
+        catch
+        {
+            // Disconnected network drives and empty card readers throw; list them anyway.
+        }
+        return DriveEntry(drive, ShellIconService.RefreshDisplayName(drive.Name) ?? drive.Name, total, sizeText,
+            ShellIconService.GetIconForPath(drive.Name));
+    }
+
+    private static FileEntry DriveEntry(DriveInfo drive, string name, long total, string? sizeText, ImageSource? icon)
+    {
+        string type = drive.DriveType switch
+        {
+            DriveType.Fixed => "Local Disk",
+            DriveType.Removable => "Removable Disk",
+            DriveType.Network => "Network Drive",
+            DriveType.CDRom => "CD Drive",
+            DriveType.Ram => "RAM Disk",
+            _ => "Drive",
+        };
+        return new FileEntry(name, drive.Name, IsDirectory: true, total, default, FileAttributes.Directory, type,
+            icon ?? Locations.ThisPcIcon, IsDrive: true, SizeDisplay: sizeText);
     }
 
     /// <summary>Subfolders for the tree and breadcrumb menus, in Explorer's natural order.</summary>

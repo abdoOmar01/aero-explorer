@@ -67,14 +67,9 @@ public partial class TreeNodeViewModel : ObservableObject
         {
             found = await Task.Run(() =>
             {
-                var folders = FileSystemService.GetSubfolders(path, showHidden);
                 if (path == Locations.ThisPc)
-                {
-                    return folders
-                        .Select(root => (ShellIconService.GetDisplayName(root) ?? root, root, ShellIconService.GetIconForPath(root)))
-                        .ToList();
-                }
-                return folders
+                    return FileSystemService.EnumerateDrives().Select(d => (d.Name, d.FullPath, d.Icon)).ToList();
+                return FileSystemService.GetSubfolders(path, showHidden)
                     .Select(dir => (System.IO.Path.GetFileName(dir), dir, (ImageSource?)FolderIcons.Get(dir)))
                     .ToList();
             });

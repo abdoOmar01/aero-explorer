@@ -44,8 +44,6 @@ public enum NavigationResult
 /// <summary>One tab: a folder with its own history, listing, selection, sort and view.</summary>
 public partial class TabViewModel : ObservableObject
 {
-    private const int ThumbnailPixelSize = 128;
-
     private readonly MainViewModel _main;
     private readonly NavigationHistory _history = new();
     private readonly DispatcherTimer _refreshDebounce;
@@ -215,7 +213,10 @@ public partial class TabViewModel : ObservableObject
         var cts = _navigationCts = new CancellationTokenSource();
         IsLoading = true;
 
-        List<FileEntry>? entries = null;
+        List<FileItemViewModel>? loaded = null;
+        (string Name, ImageSource? Icon) location = ("", null);
+        var sort = (Column: SortColumn, Ascending: SortAscending);
+        var started = DateTime.UtcNow;
         Exception? error = null;
         try
         {
@@ -224,18 +225,30 @@ public partial class TabViewModel : ObservableObject
                 selectPath = path;
                 path = Locations.GetParent(path) ?? path;
             }
-            entries = await FileSystemService.EnumerateAsync(path, ShowHidden, cts.Token);
+            string folder = path;
+            var entries = await FileSystemService.EnumerateAsync(folder, ShowHidden, cts.Token);
+            // Sorting and building the rows here keeps large folders from freezing the window.
+            (loaded, location) = await Task.Run(() =>
+            {
+                entries.Sort(new FileRowComparer(sort.Column, sort.Ascending));
+                cts.Token.ThrowIfCancellationRequested();
+                return (entries.Select(CreateItem).ToList(), ReadLocation(folder));
+            }, cts.Token);
         }
         catch (Exception ex)
         {
             error = ex;
         }
 
-        if (cts != _navigationCts || _closed) return NavigationResult.Superseded;
+        if (cts != _navigationCts || _closed)
+        {
+            foreach (var unused in loaded ?? []) unused.Detach();
+            return NavigationResult.Superseded;
+        }
         _navigationCts = null;
         IsLoading = false;
 
-        if (entries == null)
+        if (loaded == null)
         {
             // Still in the old folder: catch up on changes that were held back meanwhile.
             if (_refreshSkipped) _ = RefreshAsync();
@@ -262,17 +275,18 @@ public partial class TabViewModel : ObservableObject
         ClearDeepSearch();
 
         CurrentPath = path;
-        CurrentName = Locations.DisplayNameOf(path);
-        CurrentIcon = IconForLocation(path);
+        CurrentName = location.Name;
+        CurrentIcon = location.Icon;
         OnPropertyChanged(nameof(IsThisPc));
         OnPropertyChanged(nameof(SearchPlaceholder));
         UpdateBreadcrumbs();
-        StartWatcher(path);
+        _ = StartWatcherAsync(path, started);
         GoUpCommand.NotifyCanExecuteChanged();
         PasteCommand.NotifyCanExecuteChanged();
         NewFolderCommand.NotifyCanExecuteChanged();
 
-        _allItems = entries.Select(CreateItem).ToList();
+        _allItems = loaded;
+        _sortedBy = sort;
         _selectedItems = [];
         if (SearchText.Length > 0)
             SearchText = ""; // also re-applies the view
@@ -336,16 +350,23 @@ public partial class TabViewModel : ObservableObject
     }
 
     /// <summary>Subfolders of a path for the breadcrumb chevron menus.</summary>
-    public IReadOnlyList<(string Name, string Path, ImageSource? Icon)> GetSubfolderMenuItems(string path)
+    public Task<List<(string Name, string Path, ImageSource? Icon)>> GetSubfolderMenuItemsAsync(string path)
     {
-        var folders = FileSystemService.GetSubfolders(path, ShowHidden, limit: 400);
-        if (path == Locations.ThisPc)
-        {
-            return folders
-                .Select(root => (Locations.DisplayNameOf(root), root, ShellIconService.GetIconForPath(root)))
-                .ToList();
-        }
-        return folders.Select(dir => (Path.GetFileName(dir), dir, (ImageSource?)FolderIcons.Get(dir))).ToList();
+        bool showHidden = ShowHidden;
+        return Task.Run(() => path == Locations.ThisPc
+            ? FileSystemService.EnumerateDrives().Select(d => (d.Name, d.FullPath, d.Icon)).ToList()
+            : FileSystemService.GetSubfolders(path, showHidden, limit: 400)
+                .Select(dir => (Path.GetFileName(dir), dir, (ImageSource?)FolderIcons.Get(dir))).ToList());
+    }
+
+    /// <summary>
+    /// A folder's name and icon. Run it in the background: it asks Windows about the drive, which
+    /// also makes the drive's name ready for the breadcrumbs.
+    /// </summary>
+    private static (string Name, ImageSource? Icon) ReadLocation(string path)
+    {
+        if (path != Locations.ThisPc && Path.GetPathRoot(path) is { Length: > 0 } root) ShellIconService.RefreshDisplayName(root);
+        return (Locations.DisplayNameOf(path), IconForLocation(path));
     }
 
     /// <summary>This PC and drives keep their shell icons; folders get the Aero folder.</summary>
@@ -379,7 +400,12 @@ public partial class TabViewModel : ObservableObject
         _main.ThumbnailQueue.Enqueue(() =>
         {
             if (item.IsDetached) return;
-            var image = ShellIconService.GetThumbnail(path, ThumbnailPixelSize);
+            if (!item.IsOnScreen)
+            {
+                Dispatch(item.CancelThumbnailRequest);
+                return;
+            }
+            var image = ShellIconService.GetThumbnail(path, _main.ThumbnailPixelSize);
             if (image != null) Dispatch(() => item.SetThumbnail(image));
         });
     }
@@ -474,7 +500,7 @@ public partial class TabViewModel : ObservableObject
         Dictionary<string, FileItemViewModel> previous, HashSet<FileItemViewModel> seen)
     {
         if (cts != _searchCts || cts.IsCancellationRequested) return;
-        var comparer = new FileItemComparer(SortColumn, SortAscending);
+        var comparer = new FileRowComparer(SortColumn, SortAscending);
         foreach (var entry in batch)
         {
             if (previous.TryGetValue(entry.FullPath, out var existing) && existing.IsDirectory == entry.IsDirectory)
@@ -493,7 +519,7 @@ public partial class TabViewModel : ObservableObject
     }
 
     /// <summary>Adds a row in its sorted place, so the list never jumps while results stream in.</summary>
-    private void InsertSorted(FileItemViewModel item, FileItemComparer comparer)
+    private void InsertSorted(FileItemViewModel item, FileRowComparer comparer)
     {
         int low = 0, high = Items.Count;
         while (low < high)
@@ -521,19 +547,59 @@ public partial class TabViewModel : ObservableObject
             SortColumn = column;
             SortAscending = true;
         }
-        ApplyView(incremental: false, keepSelection: true);
+        ApplySort();
     }
 
     public void SetSort(SortColumn column, bool ascending)
     {
         SortColumn = column;
         SortAscending = ascending;
+        ApplySort();
+    }
+
+    // The order _allItems is in, so it isn't sorted again when that's already the right one.
+    private (SortColumn Column, bool Ascending) _sortedBy;
+
+    private const int SortInBackgroundFrom = 3000;
+
+    private async void ApplySort()
+    {
+        var items = _allItems;
+        var sort = (SortColumn, SortAscending);
+        if (items.Count >= SortInBackgroundFrom && _sortedBy != sort)
+        {
+            try
+            {
+                var copy = items.ToList();
+                var sorted = await Task.Run(() =>
+                {
+                    copy.Sort(new FileRowComparer(sort.SortColumn, sort.SortAscending));
+                    return copy;
+                });
+                // Another sort, refresh or navigation got there first: that one shows its own result.
+                if (sort != (SortColumn, SortAscending) || _closed) return;
+                if (ReferenceEquals(items, _allItems))
+                {
+                    _allItems = sorted;
+                    _sortedBy = sort;
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                // A file changed while sorting; ApplyView sorts again below.
+            }
+        }
         ApplyView(incremental: false, keepSelection: true);
     }
 
     /// <summary>Filters and sorts <see cref="_allItems"/> into <see cref="Items"/>.</summary>
     private void ApplyView(bool incremental, bool keepSelection = false)
     {
+        if (_sortedBy != (SortColumn, SortAscending))
+        {
+            _allItems.Sort(new FileRowComparer(SortColumn, SortAscending));
+            _sortedBy = (SortColumn, SortAscending);
+        }
         IEnumerable<FileItemViewModel> query = _allItems;
         string filter = SearchText.Trim();
         if (filter.Length > 0)
@@ -541,15 +607,19 @@ public partial class TabViewModel : ObservableObject
                          .Concat(_searchResults);
 
         var list = query.ToList();
-        list.Sort(new FileItemComparer(SortColumn, SortAscending));
+        if (filter.Length > 0 && _searchResults.Count > 0) list.Sort(new FileRowComparer(SortColumn, SortAscending));
 
         var previouslySelected = keepSelection ? _selectedItems.ToList() : [];
         int changes = incremental ? CountChanges(Items, list) : int.MaxValue;
         if (changes > 300)
         {
             Items = new ObservableCollection<FileItemViewModel>(list);
-            var reselect = previouslySelected.Where(list.Contains).ToList();
-            if (reselect.Count > 0) SelectRequested?.Invoke(reselect, false);
+            if (previouslySelected.Count > 0)
+            {
+                var listed = new HashSet<FileItemViewModel>(list);
+                previouslySelected.RemoveAll(i => !listed.Contains(i));
+                if (previouslySelected.Count > 0) SelectRequested?.Invoke(previouslySelected, false);
+            }
         }
         else
         {
@@ -632,10 +702,12 @@ public partial class TabViewModel : ObservableObject
 
         _refreshCts?.Cancel();
         var cts = _refreshCts = new CancellationTokenSource();
+        var sort = (Column: SortColumn, Ascending: SortAscending);
         List<FileEntry> entries;
         try
         {
             entries = await FileSystemService.EnumerateAsync(path, ShowHidden, cts.Token);
+            await Task.Run(() => entries.Sort(new FileRowComparer(sort.Column, sort.Ascending)), cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -680,6 +752,7 @@ public partial class TabViewModel : ObservableObject
         foldersChanged |= existing.Values.Any(i => i.IsDirectory);
 
         _allItems = merged;
+        _sortedBy = sort;
         ApplyView(incremental: true, keepSelection: true);
         // Subfolders aren't watched: look again, so the results reflect deletes, renames and moves.
         // Files changing in this folder don't call for that; subfolders coming and going do.
@@ -694,7 +767,8 @@ public partial class TabViewModel : ObservableObject
         await NavigateCoreAsync(candidate ?? Locations.ThisPc, HistoryMode.New, null);
     }
 
-    private void StartWatcher(string path)
+    /// <param name="listedAt">When the listing on screen was started: later changes still have to show.</param>
+    private async Task StartWatcherAsync(string path, DateTime listedAt)
     {
         _watcher?.Dispose();
         _watcher = null;
@@ -702,9 +776,24 @@ public partial class TabViewModel : ObservableObject
         _firstChangeAt = null;
         if (path == Locations.ThisPc) return;
 
+        // Opening a network folder for watching can take a while, so that happens in the background.
+        var watcher = await Task.Run(() => CreateWatcher(path));
+        if (watcher == null) return;
+        if (_closed || _watcher != null || CurrentPath != path)
+        {
+            watcher.Dispose();
+            return;
+        }
+        _watcher = watcher;
+        if (await Task.Run(() => ChangedSince(path, listedAt))) ScheduleRefresh(watcher);
+    }
+
+    private FileSystemWatcher? CreateWatcher(string path)
+    {
+        FileSystemWatcher? watcher = null;
         try
         {
-            var watcher = new FileSystemWatcher(path)
+            watcher = new FileSystemWatcher(path)
             {
                 IncludeSubdirectories = false,
                 InternalBufferSize = 64 * 1024,
@@ -715,13 +804,28 @@ public partial class TabViewModel : ObservableObject
             watcher.Deleted += OnWatcherEvent;
             watcher.Changed += OnWatcherEvent;
             watcher.Renamed += OnWatcherEvent;
-            watcher.Error += (_, _) => ScheduleRefresh(watcher);
+            var created = watcher;
+            watcher.Error += (_, _) => ScheduleRefresh(created);
             watcher.EnableRaisingEvents = true;
-            _watcher = watcher;
+            return watcher;
         }
         catch
         {
             // Some locations (certain network shares) can't be watched; F5 still works.
+            watcher?.Dispose();
+            return null;
+        }
+    }
+
+    private static bool ChangedSince(string path, DateTime time)
+    {
+        try
+        {
+            return Directory.GetLastWriteTimeUtc(path) >= time;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -878,7 +982,10 @@ public partial class TabViewModel : ObservableObject
         var targets = _selectedItems.ToList();
         if (targets.Count == 0) return;
         string folder = CurrentPath;
-        int firstIndex = targets.Select(t => Items.IndexOf(t)).Where(i => i >= 0).DefaultIfEmpty(0).Min();
+        var targetSet = new HashSet<FileItemViewModel>(targets);
+        int firstIndex = 0;
+        while (firstIndex < Items.Count && !targetSet.Contains(Items[firstIndex])) firstIndex++;
+        if (firstIndex == Items.Count) firstIndex = 0;
 
         try
         {
@@ -891,7 +998,7 @@ public partial class TabViewModel : ObservableObject
         await RefreshAsync();
 
         // Like Explorer, keep the cursor where the deleted items were.
-        if (Items.Count > 0 && CanMoveSelection(folder, targets) && targets.All(t => !Items.Contains(t)))
+        if (Items.Count > 0 && CanMoveSelection(folder, targetSet) && !Items.Any(targetSet.Contains))
             SelectRequested?.Invoke([Items[Math.Min(firstIndex, Items.Count - 1)]], false);
     }
 
@@ -899,7 +1006,7 @@ public partial class TabViewModel : ObservableObject
     /// Whether an operation that just finished may still change the selection: only if the tab is in
     /// the same folder, and nothing else was selected while it ran.
     /// </summary>
-    private bool CanMoveSelection(string folder, IReadOnlyList<FileItemViewModel> affected) =>
+    private bool CanMoveSelection(string folder, IReadOnlySet<FileItemViewModel> affected) =>
         CurrentPath == folder && _navigationCts == null && _selectedItems.All(affected.Contains);
 
     [RelayCommand(CanExecute = nameof(CanRename))]
@@ -933,7 +1040,7 @@ public partial class TabViewModel : ObservableObject
             ShowError("Rename failed: " + ex.Message);
         }
         await RefreshAsync();
-        if (!CanMoveSelection(shown, [item])) return;
+        if (!CanMoveSelection(shown, new HashSet<FileItemViewModel> { item })) return;
 
         var renamed = Items.FirstOrDefault(i => Locations.Same(i.FullPath, newPath));
         if (renamed != null) SelectRequested?.Invoke([renamed], false);
@@ -1034,9 +1141,9 @@ public partial class TabViewModel : ObservableObject
 }
 
 /// <summary>Folders first, then the chosen column; names compare naturally ("2" before "10").</summary>
-internal sealed class FileItemComparer(SortColumn column, bool ascending) : IComparer<FileItemViewModel>
+internal sealed class FileRowComparer(SortColumn column, bool ascending) : IComparer<IFileRow>
 {
-    public int Compare(FileItemViewModel? x, FileItemViewModel? y)
+    public int Compare(IFileRow? x, IFileRow? y)
     {
         if (ReferenceEquals(x, y)) return 0;
         if (x == null) return -1;

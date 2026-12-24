@@ -57,7 +57,11 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
         StateChanged += (_, _) => UpdateMaximizedLayout();
         SizeChanged += (_, _) => UpdateMaximizedLayout();
-        DpiChanged += (_, _) => UpdateMaximizedLayout();
+        DpiChanged += (_, _) =>
+        {
+            UpdateMaximizedLayout();
+            UpdateThumbnailSize();
+        };
         KeyDown += OnWindowKeyDown;
         PreviewKeyDown += OnWindowPreviewKeyDown;
         TabStrip.PreviewMouseDown += OnTabStripMouseDown;
@@ -105,7 +109,12 @@ public partial class MainWindow : Window
         int preference = NativeMethods.DWMWCP_ROUND;
         NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
         ApplyGlass();
+        UpdateThumbnailSize();
     }
+
+    /// <summary>Tiles show thumbnails 96 units wide.</summary>
+    private void UpdateThumbnailSize() =>
+        _vm.ThumbnailPixelSize = (int)Math.Clamp(Math.Ceiling(96 * VisualTreeHelper.GetDpi(this).DpiScaleX), 96, 256);
 
     private void ApplyGlass() => GlassEffect.Apply(this, Backdrop, _vm.GlassAmount, _vm.GlassBlur);
 

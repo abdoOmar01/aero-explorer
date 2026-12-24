@@ -1,25 +1,25 @@
 using System.IO;
 using System.Windows.Media;
+using AeroExplorer.Controls;
 using AeroExplorer.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AeroExplorer.ViewModels;
 
 /// <summary>A file, folder or drive shown in the file list.</summary>
-public partial class FileItemViewModel : ObservableObject
+public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualizedItem, IThumbnailOwner
 {
     private readonly TabViewModel _owner;
     private ImageSource? _thumbnail;
     private bool _thumbnailRequested;
+    private string? _sizeDisplay;
 
     [ObservableProperty] private string name = "";
     [ObservableProperty] private string fullPath = "";
     [ObservableProperty] private ImageSource? icon;
     [ObservableProperty] private string typeName = "";
-    [ObservableProperty] private long size;
-    [ObservableProperty] private DateTime modified;
-    [ObservableProperty] private string sizeText = "";
-    [ObservableProperty] private string modifiedText = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeText))] private long size;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ModifiedText))] private DateTime modified;
     [ObservableProperty] private bool isEditing;
     [ObservableProperty] private bool isDropTarget;
 
@@ -44,13 +44,21 @@ public partial class FileItemViewModel : ObservableObject
     public bool IsDirectory { get; }
     public bool IsDrive { get; }
 
+    // Formatted when a row is shown, not for every file of a large folder.
+    public string SizeText => _sizeDisplay ?? (IsDirectory ? "" : Formatting.SizeInKb(Size));
+    public string ModifiedText => Modified == default ? "" : Modified.ToString("g");
+
     /// <summary>Hidden and cut items are drawn faded, like in Explorer.</summary>
     public bool IsDimmed => IsHidden || IsCut;
 
     /// <summary>Set once the item has left the list, so queued icon/thumbnail work for it is skipped.</summary>
     public bool IsDetached { get; private set; }
 
-    public void Detach() => IsDetached = true;
+    public void Detach()
+    {
+        IsDetached = true;
+        _owner.Main.Thumbnails.Forget(this);
+    }
 
     /// <summary>Folders use the app's own large folder artwork instead of a shell thumbnail.</summary>
     private bool UsesFolderArt => IsDirectory && !IsDrive;
@@ -75,8 +83,39 @@ public partial class FileItemViewModel : ObservableObject
         }
     }
 
+    /// <summary>Whether the item's tile is in view in Large icons.</summary>
+    public bool IsOnScreen { get; private set; }
+
+    public void OnRealized()
+    {
+        IsOnScreen = true;
+        _owner.Main.Thumbnails.Forget(this);
+    }
+
+    public void OnVirtualized()
+    {
+        IsOnScreen = false;
+        if (_thumbnail != null && !IsDetached) _owner.Main.Thumbnails.LeftScreen(this);
+    }
+
+    /// <summary>Lets go of the image; it loads again when the tile next comes into view.</summary>
+    public void ReleaseThumbnail()
+    {
+        _thumbnail = null;
+        _thumbnailRequested = false;
+    }
+
+    /// <summary>The tile was scrolled past before its thumbnail's turn came.</summary>
+    public void CancelThumbnailRequest()
+    {
+        if (_thumbnail != null) return;
+        _thumbnailRequested = false;
+        if (IsOnScreen) OnPropertyChanged(nameof(Thumbnail)); // it's back already: ask again
+    }
+
     public void SetThumbnail(ImageSource image)
     {
+        if (!IsOnScreen && !IsDetached) _owner.Main.Thumbnails.LeftScreen(this);
         _thumbnail = image;
         OnPropertyChanged(nameof(Thumbnail));
         OnPropertyChanged(nameof(HasThumbnail));
@@ -102,7 +141,10 @@ public partial class FileItemViewModel : ObservableObject
         Size = entry.Size;
         Modified = entry.Modified;
         IsHidden = (entry.Attributes & FileAttributes.Hidden) != 0;
-        SizeText = entry.SizeDisplay ?? (IsDirectory ? "" : Formatting.SizeInKb(entry.Size));
-        ModifiedText = entry.Modified == default ? "" : entry.Modified.ToString("g");
+        if (_sizeDisplay != entry.SizeDisplay)
+        {
+            _sizeDisplay = entry.SizeDisplay;
+            OnPropertyChanged(nameof(SizeText));
+        }
     }
 }

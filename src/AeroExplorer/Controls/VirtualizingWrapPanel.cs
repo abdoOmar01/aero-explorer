@@ -78,6 +78,7 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
         int first = Math.Max(0, firstRow * perRow);
         int last = Math.Min(count - 1, (lastRow + 1) * perRow - 1); // one extra row of buffer
 
+        TellItems(first, last);
         if (count > 0 && first <= last)
         {
             GeneratorPosition start = generator.GeneratorPositionFromIndex(first);
@@ -118,6 +119,28 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
             InternalChildren[i].Arrange(new Rect(ColumnLeft(column, finalSize.Width), row * ItemHeight - _offset.Y, ItemWidth, ItemHeight));
         }
         return finalSize;
+    }
+
+    private HashSet<IVirtualizedItem> _onScreen = [];
+
+    /// <summary>Lets the items that came into view, and those that left it, know.</summary>
+    private void TellItems(int first, int last)
+    {
+        var items = ItemsControl.GetItemsOwner(this)?.Items;
+        var now = new HashSet<IVirtualizedItem>();
+        for (int i = first; items != null && i <= last && i < items.Count; i++)
+        {
+            if (items[i] is IVirtualizedItem item) now.Add(item);
+        }
+        foreach (var item in _onScreen)
+        {
+            if (!now.Contains(item)) item.OnVirtualized();
+        }
+        foreach (var item in now)
+        {
+            if (!_onScreen.Contains(item)) item.OnRealized();
+        }
+        _onScreen = now;
     }
 
     private void CleanUpItems(int first, int last)

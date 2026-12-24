@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AeroExplorer.Controls;
 using AeroExplorer.ViewModels;
 
 namespace AeroExplorer.Views;
@@ -37,7 +38,17 @@ public partial class FileListView : UserControl
         UpdateHeaders();
     }
 
-    private ListView ActiveList => _vm?.ViewMode == ViewMode.LargeIcons ? IconsList : DetailsList;
+    private SelectableListView ActiveList => _vm?.ViewMode == ViewMode.LargeIcons ? IconsList : DetailsList;
+
+    /// <summary>Gives items to the visible list only: a hidden one would cost time in every folder.</summary>
+    private void BindActiveList()
+    {
+        var active = ActiveList;
+        var hidden = active == DetailsList ? IconsList : DetailsList;
+        hidden.ItemsSource = null;
+        if (BindingOperations.GetBindingBase(active, ItemsControl.ItemsSourceProperty) == null)
+            active.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(TabViewModel.Items)));
+    }
 
     public void FocusList()
     {
@@ -61,6 +72,7 @@ public partial class FileListView : UserControl
         _vm.PropertyChanged += OnVmPropertyChanged;
         UpdateHeaders();
         UpdateFolderColumn();
+        BindActiveList();
 
         // Switched tabs: the lists get the new tab's items, then its selection is put back.
         var tab = _vm;
@@ -86,6 +98,7 @@ public partial class FileListView : UserControl
                 var source = ActiveList == DetailsList ? IconsList : DetailsList;
                 var selected = source.SelectedItems.Cast<FileItemViewModel>().ToList();
                 bool hadFocus = source.IsKeyboardFocusWithin;
+                BindActiveList();
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
                 {
                     SelectItems(selected, edit: false, focus: hadFocus);
@@ -113,14 +126,12 @@ public partial class FileListView : UserControl
     private void SelectItems(IReadOnlyList<FileItemViewModel> items, bool edit, bool focus)
     {
         var list = ActiveList;
-        list.SelectedItems.Clear();
-        foreach (var item in items)
-        {
-            if (list.Items.Contains(item)) list.SelectedItems.Add(item);
-        }
+        var wanted = items.ToHashSet();
+        wanted.IntersectWith(list.Items.Cast<FileItemViewModel>());
+        ApplySelection(list, wanted);
         if (list.SelectedItems.Count == 0) return;
 
-        var first = (FileItemViewModel)list.SelectedItems[0]!;
+        var first = items.First(wanted.Contains);
         list.ScrollIntoView(first);
         list.UpdateLayout();
         if (focus && list.ItemContainerGenerator.ContainerFromItem(first) is ListViewItem container) container.Focus();
@@ -284,9 +295,9 @@ public partial class FileListView : UserControl
 
     // ---- In-place rename ---------------------------------------------------------------------
 
-    private void OnRenameBoxVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private void OnRenameBoxLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is not TextBox box || !box.IsVisible || box.DataContext is not FileItemViewModel item) return;
+        if (sender is not TextBox box || box.DataContext is not FileItemViewModel item) return;
         box.Text = item.Name;
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
@@ -304,6 +315,7 @@ public partial class FileListView : UserControl
         if (e.Key == Key.Enter)
         {
             _ = _vm.CommitRenameAsync(item, box.Text);
+            FocusList(); // the box is gone now, and the keyboard focus with it
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
