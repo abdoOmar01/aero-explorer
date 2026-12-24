@@ -74,14 +74,14 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) =>
         {
             UpdateMaximizedLayout();
-            IsNarrow = ActualWidth < 1000;
+            IsNarrow = ActualWidth < 910;
         };
         _vm.Confirm = question =>
             MessageBox.Show(this, question, "AeroExplorer", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
         DpiChanged += (_, _) =>
         {
             UpdateMaximizedLayout();
-            UpdateThumbnailSize();
+            UpdateScreenScale();
         };
         KeyDown += OnWindowKeyDown;
         PreviewKeyDown += OnWindowPreviewKeyDown;
@@ -145,12 +145,10 @@ public partial class MainWindow : Window
         int preference = NativeMethods.DWMWCP_ROUND;
         NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
         ApplyGlass();
-        UpdateThumbnailSize();
+        UpdateScreenScale();
     }
 
-    /// <summary>Tiles show thumbnails 96 units wide.</summary>
-    private void UpdateThumbnailSize() =>
-        _vm.ThumbnailPixelSize = (int)Math.Clamp(Math.Ceiling(96 * VisualTreeHelper.GetDpi(this).DpiScaleX), 96, 256);
+    private void UpdateScreenScale() => _vm.ScreenScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
 
     private void ApplyGlass() => GlassEffect.Apply(this, Backdrop, _vm.GlassAmount, _vm.GlassBlur);
 
@@ -364,10 +362,18 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void OnViewClick(object sender, RoutedEventArgs e)
+    {
+        if (Tab is { } tab) OpenBelow(ContextMenuBuilder.ForView(tab), sender);
+    }
+
     private void OnNewFileClick(object sender, RoutedEventArgs e)
     {
-        if (Tab is not { } tab) return;
-        var menu = ContextMenuBuilder.ForNew(tab);
+        if (Tab is { } tab) OpenBelow(ContextMenuBuilder.ForNew(tab), sender);
+    }
+
+    private static void OpenBelow(ContextMenu menu, object sender)
+    {
         menu.PlacementTarget = (UIElement)sender;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
@@ -414,6 +420,12 @@ public partial class MainWindow : Window
         else if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.T)
         {
             Run(_vm.ReopenTabCommand);
+            e.Handled = true;
+        }
+        else if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key is >= Key.D1 and <= Key.D6 && Tab != null)
+        {
+            // Numbered like in Windows Explorer: 1 is the largest, 6 is Details.
+            Tab.ViewMode = ViewModes.All[Key.D6 - e.Key].Mode;
             e.Handled = true;
         }
         else if (mods == ModifierKeys.Control && e.Key is Key.T or Key.W or (>= Key.D1 and <= Key.D9))

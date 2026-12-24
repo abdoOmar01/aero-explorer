@@ -12,8 +12,7 @@
 
             <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
             <conv:NullToVisibilityConverter x:Key="NullToVis"/>
-            <conv:EnumToVisibilityConverter x:Key="EnumToVis"/>
-            <conv:EnumToBoolConverter x:Key="EnumToBool"/>
+            <conv:ViewIconConverter x:Key="ViewIcon"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

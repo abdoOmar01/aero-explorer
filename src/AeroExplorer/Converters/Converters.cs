@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using AeroExplorer.ViewModels;
 
 namespace AeroExplorer.Converters;
 
@@ -28,22 +29,12 @@ public sealed class NullToVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Enum value equals ConverterParameter → Visible.</summary>
-public sealed class EnumToVisibilityConverter : IValueConverter
+/// <summary>The toolbar icon of a view.</summary>
+public sealed class ViewIconConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value?.ToString() == parameter?.ToString() ? Visibility.Visible : Visibility.Collapsed;
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is ViewMode mode ? Application.Current.TryFindResource(ViewModes.Info(mode).IconKey) : null;
 
     public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
-}
-
-/// <summary>Two-way enum ↔ radio button: checked sets the enum to ConverterParameter.</summary>
-public sealed class EnumToBoolConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value?.ToString() == parameter?.ToString();
-
-    public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is true && parameter != null ? Enum.Parse(targetType, parameter.ToString()!) : Binding.DoNothing;
 }

@@ -2,13 +2,15 @@ using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace AeroExplorer.Controls;
 
 /// <summary>
-/// A wrap panel of equally sized tiles that only creates containers for visible rows,
-/// so the Large icons view stays fast in folders with thousands of items.
+/// A wrap panel of equally sized tiles that only creates containers for the visible ones, so icon
+/// views stay fast in folders with thousands of items. Tiles fill rows and scroll down, or (with
+/// <see cref="FillsColumns"/>) fill columns and scroll sideways. A "line" is a row or a column.
 /// </summary>
 public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
 {
@@ -20,11 +22,15 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
         nameof(ItemHeight), typeof(double), typeof(VirtualizingWrapPanel),
         new FrameworkPropertyMetadata(120.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+    public static readonly DependencyProperty FillsColumnsProperty = DependencyProperty.Register(
+        nameof(FillsColumns), typeof(bool), typeof(VirtualizingWrapPanel),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure, (d, _) => ((VirtualizingWrapPanel)d)._offset = 0));
+
     private const double LineStep = 40;
 
     private Size _extent;
     private Size _viewport;
-    private Point _offset;
+    private double _offset; // along the direction it scrolls in
 
     public double ItemWidth
     {
@@ -38,10 +44,27 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
         set => SetValue(ItemHeightProperty, value);
     }
 
+    public bool FillsColumns
+    {
+        get => (bool)GetValue(FillsColumnsProperty);
+        set => SetValue(FillsColumnsProperty, value);
+    }
+
+    /// <summary>Thickness of a line, in the direction the panel scrolls.</summary>
+    private double LineSize => FillsColumns ? ItemWidth : ItemHeight;
+
+    private double ViewportLength => FillsColumns ? _viewport.Width : _viewport.Height;
+
     private int ItemCount => ItemsControl.GetItemsOwner(this)?.Items.Count ?? 0;
 
     private int ItemsPerRow(double width) =>
         double.IsInfinity(width) || width <= 0 ? 1 : Math.Max(1, (int)(width / ItemWidth));
+
+    private int ItemsPerLine(Size size)
+    {
+        if (!FillsColumns) return ItemsPerRow(size.Width);
+        return double.IsInfinity(size.Height) || size.Height <= 0 ? 1 : Math.Max(1, (int)(size.Height / ItemHeight));
+    }
 
     /// <summary>
     /// Distance between column starts. Like Explorer, the width left over after the last whole
@@ -67,16 +90,18 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
 
         int count = ItemCount;
         double width = double.IsInfinity(availableSize.Width) ? ItemWidth : availableSize.Width;
-        int perRow = ItemsPerRow(width);
-        int rows = (count + perRow - 1) / perRow;
-        var extent = new Size(width, rows * ItemHeight);
-        var viewport = new Size(width, double.IsInfinity(availableSize.Height) ? extent.Height : availableSize.Height);
-        UpdateScrollInfo(extent, viewport);
+        int perLine = ItemsPerLine(new Size(width, availableSize.Height));
+        int lines = (count + perLine - 1) / perLine;
+        double height = double.IsInfinity(availableSize.Height)
+            ? (FillsColumns ? ItemHeight : lines * ItemHeight)
+            : availableSize.Height;
+        var extent = FillsColumns ? new Size(lines * ItemWidth, height) : new Size(width, lines * ItemHeight);
+        UpdateScrollInfo(extent, new Size(width, height));
 
-        int firstRow = (int)Math.Floor(_offset.Y / ItemHeight);
-        int lastRow = (int)Math.Ceiling((_offset.Y + _viewport.Height) / ItemHeight);
-        int first = Math.Max(0, firstRow * perRow);
-        int last = Math.Min(count - 1, (lastRow + 1) * perRow - 1); // one extra row of buffer
+        int firstLine = (int)Math.Floor(_offset / LineSize);
+        int lastLine = (int)Math.Ceiling((_offset + ViewportLength) / LineSize);
+        int first = Math.Max(0, firstLine * perLine);
+        int last = Math.Min(count - 1, (lastLine + 1) * perLine - 1); // one extra line of buffer
 
         TellItems(first, last);
         if (count > 0 && first <= last)
@@ -101,22 +126,21 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
 
         CleanUpItems(first, last);
 
-        return new Size(
-            double.IsInfinity(availableSize.Width) ? width : availableSize.Width,
-            double.IsInfinity(availableSize.Height) ? extent.Height : availableSize.Height);
+        return new Size(width, height);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         IItemContainerGenerator generator = ItemContainerGenerator;
-        int perRow = ItemsPerRow(finalSize.Width);
+        int perLine = ItemsPerLine(finalSize);
         for (int i = 0; i < InternalChildren.Count; i++)
         {
             int index = generator.IndexFromGeneratorPosition(new GeneratorPosition(i, 0));
             if (index < 0) continue;
-            int row = index / perRow;
-            int column = index % perRow;
-            InternalChildren[i].Arrange(new Rect(ColumnLeft(column, finalSize.Width), row * ItemHeight - _offset.Y, ItemWidth, ItemHeight));
+            int line = index / perLine, place = index % perLine;
+            InternalChildren[i].Arrange(FillsColumns
+                ? new Rect(line * ItemWidth - _offset, place * ItemHeight, ItemWidth, ItemHeight)
+                : new Rect(ColumnLeft(place, finalSize.Width), line * ItemHeight - _offset, ItemWidth, ItemHeight));
         }
         return finalSize;
     }
@@ -168,7 +192,7 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
                 RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
                 break;
             case NotifyCollectionChangedAction.Reset:
-                _offset = new Point();
+                _offset = 0;
                 break;
         }
         base.OnItemsChanged(sender, args);
@@ -181,38 +205,65 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
     public IEnumerable<int> GetIndicesInRect(Rect rect)
     {
         int count = ItemCount;
-        int perRow = ItemsPerRow(_viewport.Width);
+        int perLine = ItemsPerLine(_viewport);
         if (count == 0 || rect.IsEmpty) yield break;
 
         const double inset = 4; // the tile's own margin doesn't count as touching it
-        int firstRow = Math.Max(0, (int)Math.Floor((rect.Top + inset) / ItemHeight));
-        int lastRow = (int)Math.Floor((rect.Bottom - inset) / ItemHeight);
+        double start = FillsColumns ? rect.Left : rect.Top, end = FillsColumns ? rect.Right : rect.Bottom;
+        int firstLine = Math.Max(0, (int)Math.Floor((start + inset) / LineSize));
+        int lastLine = (int)Math.Floor((end - inset) / LineSize);
 
-        for (int row = firstRow; row <= lastRow; row++)
+        for (int line = firstLine; line <= lastLine; line++)
         {
-            for (int column = 0; column < perRow; column++)
+            for (int place = 0; place < perLine; place++)
             {
-                double left = ColumnLeft(column, _viewport.Width);
-                if (left + ItemWidth - inset < rect.Left || left + inset > rect.Right) continue;
-                int index = row * perRow + column;
+                double near = FillsColumns ? place * ItemHeight : ColumnLeft(place, _viewport.Width);
+                double far = near + (FillsColumns ? ItemHeight : ItemWidth);
+                if (far - inset < (FillsColumns ? rect.Top : rect.Left) || near + inset > (FillsColumns ? rect.Bottom : rect.Right)) continue;
+                int index = line * perLine + place;
                 if (index >= count) yield break;
                 yield return index;
             }
         }
     }
 
-    protected override void BringIndexIntoView(int index)
+    /// <summary>Where a key goes from an item (-1: no item yet), or null for keys that don't move.</summary>
+    public int? IndexAfterKey(int index, Key key)
     {
-        int perRow = ItemsPerRow(_viewport.Width);
-        ScrollRowIntoView(index / perRow);
+        int count = ItemCount;
+        if (count == 0) return null;
+        int perLine = ItemsPerLine(_viewport);
+        int page = Math.Max(1, (int)(ViewportLength / LineSize));
+        var (previous, next, lineBack, lineOn) = FillsColumns
+            ? (Key.Up, Key.Down, Key.Left, Key.Right)
+            : (Key.Left, Key.Right, Key.Up, Key.Down);
+
+        if (key == Key.End) return count - 1;
+        if (key != Key.Home && key != Key.PageUp && key != Key.PageDown && key != previous && key != next && key != lineBack && key != lineOn) return null;
+        if (key == Key.Home || index < 0) return 0;
+        if (key == previous) return Math.Max(index - 1, 0);
+        if (key == next) return Math.Min(index + 1, count - 1);
+
+        int lines = key == lineBack ? -1 : key == lineOn ? 1 : key == Key.PageUp ? -page : page;
+        int line = Math.Clamp(index / perLine + lines, 0, (count - 1) / perLine);
+        // The last line can be shorter than the others.
+        return Math.Min(line * perLine + index % perLine, count - 1);
     }
 
-    private void ScrollRowIntoView(int row)
+    /// <summary>The first item of the first line that is wholly in view.</summary>
+    public int FirstVisibleIndex => Math.Min((int)Math.Ceiling(_offset / LineSize) * ItemsPerLine(_viewport), ItemCount - 1);
+
+    /// <summary>Scrolls so an item's line comes first.</summary>
+    public void ScrollToTop(int index) => SetOffset(index / ItemsPerLine(_viewport) * LineSize);
+
+    protected override void BringIndexIntoView(int index) => ScrollLineIntoView(index / ItemsPerLine(_viewport));
+
+    private void ScrollLineIntoView(int line)
     {
-        double top = row * ItemHeight;
-        double bottom = top + ItemHeight;
-        if (top < _offset.Y) SetVerticalOffset(top);
-        else if (bottom > _offset.Y + _viewport.Height) SetVerticalOffset(bottom - _viewport.Height);
+        double start = line * LineSize;
+        double end = start + LineSize;
+        if (start < _offset) SetOffset(start);
+        else if (end > _offset + ViewportLength) SetOffset(Math.Min(start, end - ViewportLength));
     }
 
     // ---- IScrollInfo -------------------------------------------------------------------------
@@ -223,8 +274,8 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
     public double ExtentHeight => _extent.Height;
     public double ViewportWidth => _viewport.Width;
     public double ViewportHeight => _viewport.Height;
-    public double HorizontalOffset => 0;
-    public double VerticalOffset => _offset.Y;
+    public double HorizontalOffset => FillsColumns ? _offset : 0;
+    public double VerticalOffset => FillsColumns ? 0 : _offset;
     public ScrollViewer? ScrollOwner { get; set; }
 
     private void UpdateScrollInfo(Size extent, Size viewport)
@@ -233,38 +284,50 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
         _extent = extent;
         _viewport = viewport;
 
-        double maxOffset = Math.Max(0, _extent.Height - _viewport.Height);
-        if (_offset.Y > maxOffset)
+        if (_offset > MaxOffset)
         {
-            _offset.Y = maxOffset;
+            _offset = MaxOffset;
             changed = true;
         }
         if (changed) ScrollOwner?.InvalidateScrollInfo();
     }
 
-    public void SetVerticalOffset(double offset)
+    private double MaxOffset => Math.Max(0, FillsColumns ? _extent.Width - _viewport.Width : _extent.Height - _viewport.Height);
+
+    private void SetOffset(double offset)
     {
-        offset = Math.Max(0, Math.Min(offset, Math.Max(0, _extent.Height - _viewport.Height)));
-        if (Math.Abs(offset - _offset.Y) < 0.1) return;
-        _offset.Y = offset;
+        offset = Math.Clamp(offset, 0, MaxOffset);
+        if (Math.Abs(offset - _offset) < 0.1) return;
+        _offset = offset;
         ScrollOwner?.InvalidateScrollInfo();
         InvalidateMeasure();
     }
 
-    public void SetHorizontalOffset(double offset) { }
+    public void SetVerticalOffset(double offset)
+    {
+        if (!FillsColumns) SetOffset(offset);
+    }
 
-    public void LineUp() => SetVerticalOffset(VerticalOffset - LineStep);
-    public void LineDown() => SetVerticalOffset(VerticalOffset + LineStep);
-    public void PageUp() => SetVerticalOffset(VerticalOffset - ViewportHeight);
-    public void PageDown() => SetVerticalOffset(VerticalOffset + ViewportHeight);
-    public void MouseWheelUp() => SetVerticalOffset(VerticalOffset - LineStep * 3);
-    public void MouseWheelDown() => SetVerticalOffset(VerticalOffset + LineStep * 3);
-    public void LineLeft() { }
-    public void LineRight() { }
-    public void PageLeft() { }
-    public void PageRight() { }
-    public void MouseWheelLeft() { }
-    public void MouseWheelRight() { }
+    public void SetHorizontalOffset(double offset)
+    {
+        if (FillsColumns) SetOffset(offset);
+    }
+
+    public void LineUp() => SetVerticalOffset(_offset - LineStep);
+    public void LineDown() => SetVerticalOffset(_offset + LineStep);
+    public void PageUp() => SetVerticalOffset(_offset - ViewportHeight);
+    public void PageDown() => SetVerticalOffset(_offset + ViewportHeight);
+    public void LineLeft() => SetHorizontalOffset(_offset - LineStep);
+    public void LineRight() => SetHorizontalOffset(_offset + LineStep);
+    public void PageLeft() => SetHorizontalOffset(_offset - ViewportWidth);
+    public void PageRight() => SetHorizontalOffset(_offset + ViewportWidth);
+
+    // The wheel scrolls whichever way the tiles go. Sideways it moves a whole column at a time.
+    private double WheelStep => FillsColumns ? ItemWidth : LineStep * 3;
+    public void MouseWheelUp() => SetOffset(_offset - WheelStep);
+    public void MouseWheelDown() => SetOffset(_offset + WheelStep);
+    public void MouseWheelLeft() => LineLeft();
+    public void MouseWheelRight() => LineRight();
 
     public Rect MakeVisible(Visual visual, Rect rectangle)
     {
@@ -278,7 +341,7 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
             if (childIndex >= 0)
             {
                 int index = ItemContainerGenerator.IndexFromGeneratorPosition(new GeneratorPosition(childIndex, 0));
-                if (index >= 0) ScrollRowIntoView(index / ItemsPerRow(_viewport.Width));
+                if (index >= 0) ScrollLineIntoView(index / ItemsPerLine(_viewport));
             }
         }
         return rectangle;

@@ -181,6 +181,64 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <!-- Extra large icons view: one big tile -->
+    <DrawingImage x:Key="IconExtraLargeIcons">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}"
+                                 Geometry="M1.5,1.5 L14.5,1.5 L14.5,14.5 L1.5,14.5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#1960A8" Thickness="0.6"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Medium icons view: smaller tiles -->
+    <DrawingImage x:Key="IconMediumIcons">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}"
+                                 Geometry="M1,1 L4.6,1 L4.6,4.6 L1,4.6 Z M6.2,1 L9.8,1 L9.8,4.6 L6.2,4.6 Z M11.4,1 L15.0,1 L15.0,4.6 L11.4,4.6 Z M1,6.2 L4.6,6.2 L4.6,9.8 L1,9.8 Z M6.2,6.2 L9.8,6.2 L9.8,9.8 L6.2,9.8 Z M11.4,6.2 L15.0,6.2 L15.0,9.8 L11.4,9.8 Z M1,11.4 L4.6,11.4 L4.6,15.0 L1,15.0 Z M6.2,11.4 L9.8,11.4 L9.8,15.0 L6.2,15.0 Z M11.4,11.4 L15.0,11.4 L15.0,15.0 L11.4,15.0 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#1960A8" Thickness="0.6"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Small icons view: rows of small tiles with names -->
+    <DrawingImage x:Key="IconSmallIcons">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}"
+                                 Geometry="M1,3 L3.6,3 L3.6,5.6 L1,5.6 Z M9,3 L11.6,3 L11.6,5.6 L9,5.6 Z M1,10 L3.6,10 L3.6,12.6 L1,12.6 Z M9,10 L11.6,10 L11.6,12.6 L9,12.6 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#1960A8" Thickness="0.6"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M4.6,4.3 L7.6,4.3 M12.6,4.3 L15.6,4.3 M4.6,11.3 L7.6,11.3 M12.6,11.3 L15.6,11.3">
+                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="1.4"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- List view: columns of small tiles with names -->
+    <DrawingImage x:Key="IconList">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <GeometryDrawing Brush="{StaticResource IconBlueBrush}"
+                                 Geometry="M1,1.5 L3.4,1.5 L3.4,3.9 L1,3.9 Z M9,1.5 L11.4,1.5 L11.4,3.9 L9,3.9 Z M1,6.7 L3.4,6.7 L3.4,9.1 L1,9.1 Z M9,6.7 L11.4,6.7 L11.4,9.1 L9,9.1 Z M1,11.9 L3.4,11.9 L3.4,14.3 L1,14.3 Z M9,11.9 L11.4,11.9 L11.4,14.3 L9,14.3 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#1960A8" Thickness="0.6"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M4.6,2.7 L7.6,2.7 M12.6,2.7 L15.6,2.7 M4.6,7.9 L7.6,7.9 M12.6,7.9 L15.6,7.9 M4.6,13.1 L7.6,13.1 M12.6,13.1 L15.6,13.1">
+                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="1.4"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- Hidden items: eye -->
     <DrawingImage x:Key="IconHidden">
         <DrawingImage.Drawing>

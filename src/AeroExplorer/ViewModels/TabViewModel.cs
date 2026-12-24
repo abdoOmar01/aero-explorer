@@ -12,12 +12,6 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AeroExplorer.ViewModels;
 
-public enum ViewMode
-{
-    Details,
-    LargeIcons,
-}
-
 public enum SortColumn
 {
     Name,
@@ -320,6 +314,7 @@ public partial class TabViewModel : ObservableObject
 
     partial void OnViewModeChanged(ViewMode value)
     {
+        foreach (var item in _allItems) item.OnTileSizeChanged();
         if (_applyingView || CurrentPath.Length == 0) return;
         _main.DefaultViewMode = value;
         RememberView();
@@ -423,7 +418,10 @@ public partial class TabViewModel : ObservableObject
         return item;
     }
 
-    public void RequestThumbnail(FileItemViewModel item)
+    /// <summary>Size thumbnails are needed at in this view, in real pixels.</summary>
+    public int ThumbnailSize => (int)Math.Min(Math.Ceiling(ViewModes.Info(ViewMode).ThumbnailSize * _main.ScreenScale), 512);
+
+    public void RequestThumbnail(FileItemViewModel item, int size)
     {
         string path = item.FullPath;
         _main.ThumbnailQueue.Enqueue(() =>
@@ -434,8 +432,8 @@ public partial class TabViewModel : ObservableObject
                 Dispatch(item.CancelThumbnailRequest);
                 return;
             }
-            var image = ShellIconService.GetThumbnail(path, _main.ThumbnailPixelSize);
-            if (image != null) Dispatch(() => item.SetThumbnail(image));
+            var image = ShellIconService.GetThumbnail(path, size);
+            if (image != null) Dispatch(() => item.SetThumbnail(image, size));
         });
     }
 

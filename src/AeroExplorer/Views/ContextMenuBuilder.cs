@@ -67,9 +67,8 @@ public static class ContextMenuBuilder
     {
         var menu = new ContextMenu();
 
-        var view = Item("_View", "IconLargeIcons");
-        view.Items.Add(Choice("_Large icons", "IconLargeIcons", tab.ViewMode == ViewMode.LargeIcons, () => tab.ViewMode = ViewMode.LargeIcons));
-        view.Items.Add(Choice("_Details", "IconDetails", tab.ViewMode == ViewMode.Details, () => tab.ViewMode = ViewMode.Details));
+        var view = Item("_View", ViewModes.Info(tab.ViewMode).IconKey);
+        AddViewItems(view.Items, tab);
         menu.Items.Add(view);
 
         var sort = Item("_Sort by", "IconSort");
@@ -171,6 +170,26 @@ public static class ContextMenuBuilder
                 main.ShowError));
         }
         return menu;
+    }
+
+    /// <summary>The views to choose from, for the toolbar's View button.</summary>
+    public static ContextMenu ForView(TabViewModel tab)
+    {
+        var menu = new ContextMenu();
+        AddViewItems(menu.Items, tab);
+        return menu;
+    }
+
+    private static void AddViewItems(ItemCollection items, TabViewModel tab)
+    {
+        // Largest first, like Windows Explorer, with the keys that go with them.
+        int number = 1;
+        foreach (var view in ViewModes.All.Reverse())
+        {
+            var item = Choice(view.Label, view.IconKey, tab.ViewMode == view.Mode, () => tab.ViewMode = view.Mode);
+            item.InputGestureText = $"Ctrl+Shift+{number++}";
+            items.Add(item);
+        }
     }
 
     /// <summary>Menu for a tab in the title bar.</summary>

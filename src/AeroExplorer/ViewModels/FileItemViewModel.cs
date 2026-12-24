@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using AeroExplorer.Controls;
 using AeroExplorer.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,7 +12,8 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
 {
     private readonly TabViewModel _owner;
     private ImageSource? _thumbnail;
-    private bool _thumbnailRequested;
+    private int _thumbnailRequested; // the size asked for, 0 if none was
+    private int _thumbnailSize; // the size it was loaded at
     private string? _sizeDisplay;
 
     [ObservableProperty] private string name = "";
@@ -66,25 +68,34 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
     public bool HasThumbnail => UsesFolderArt || _thumbnail != null;
 
     /// <summary>
-    /// Large-icons image. Loaded lazily on first read, so with a virtualized list only items
-    /// that actually scroll into view are ever fetched.
+    /// The picture in icon views. Loaded lazily on first read, so with a virtualized list only items
+    /// that actually scroll into view are ever fetched. A smaller one shows until a larger one arrives.
     /// </summary>
     public ImageSource? Thumbnail
     {
         get
         {
             if (UsesFolderArt) return FolderIcons.Get(FullPath, large: true);
-            if (!_thumbnailRequested && !IsDetached)
+            int size = _owner.ThumbnailSize;
+            if (_thumbnailRequested < size && !IsDetached)
             {
-                _thumbnailRequested = true;
-                _owner.RequestThumbnail(this);
+                _thumbnailRequested = size;
+                _owner.RequestThumbnail(this, size);
             }
             return _thumbnail;
         }
     }
 
-    /// <summary>Whether the item's tile is in view in Large icons.</summary>
+    /// <summary>Whether the item's tile is in view in an icon view.</summary>
     public bool IsOnScreen { get; private set; }
+
+    public long ThumbnailPixels => _thumbnail is BitmapSource bitmap ? (long)bitmap.PixelWidth * bitmap.PixelHeight : 0;
+
+    /// <summary>The tiles changed size: a thumbnail in view may have to be loaded again, larger.</summary>
+    public void OnTileSizeChanged()
+    {
+        if (IsOnScreen && !UsesFolderArt) OnPropertyChanged(nameof(Thumbnail));
+    }
 
     public void OnRealized()
     {
@@ -102,21 +113,22 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
     public void ReleaseThumbnail()
     {
         _thumbnail = null;
-        _thumbnailRequested = false;
+        _thumbnailRequested = _thumbnailSize = 0;
     }
 
     /// <summary>The tile was scrolled past before its thumbnail's turn came.</summary>
     public void CancelThumbnailRequest()
     {
-        if (_thumbnail != null) return;
-        _thumbnailRequested = false;
+        _thumbnailRequested = _thumbnailSize;
         if (IsOnScreen) OnPropertyChanged(nameof(Thumbnail)); // it's back already: ask again
     }
 
-    public void SetThumbnail(ImageSource image)
+    public void SetThumbnail(ImageSource image, int size)
     {
-        if (!IsOnScreen && !IsDetached) _owner.Main.Thumbnails.LeftScreen(this);
+        if (size < _thumbnailSize) return; // a larger one got here first
         _thumbnail = image;
+        _thumbnailSize = size;
+        if (!IsOnScreen && !IsDetached) _owner.Main.Thumbnails.LeftScreen(this);
         OnPropertyChanged(nameof(Thumbnail));
         OnPropertyChanged(nameof(HasThumbnail));
     }
@@ -126,9 +138,9 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
     {
         bool contentChanged = entry.Modified != Modified || entry.Size != Size;
         Apply(entry);
-        if (contentChanged && _thumbnailRequested)
+        if (contentChanged && _thumbnailRequested > 0)
         {
-            _thumbnailRequested = false;
+            _thumbnailRequested = _thumbnailSize = 0;
             OnPropertyChanged(nameof(Thumbnail));
         }
     }
