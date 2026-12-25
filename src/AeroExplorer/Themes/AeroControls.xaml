@@ -97,6 +97,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="controls:Fade.Brush" Value="{DynamicResource ButtonHoverBrush}"/>
         <Setter Property="Padding" Value="7,3"/>
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -105,7 +106,7 @@
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
                         <Border x:Name="Bd" CornerRadius="4" BorderThickness="1" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"/>
-                        <Border x:Name="Hover" CornerRadius="4" BorderThickness="1" Background="{DynamicResource ButtonHoverBrush}" BorderBrush="{DynamicResource ButtonHoverBorderBrush}" Opacity="0">
+                        <Border x:Name="Hover" CornerRadius="4" BorderThickness="1" Background="{TemplateBinding controls:Fade.Brush}" BorderBrush="{DynamicResource ButtonHoverBorderBrush}" Opacity="0">
                             <Border CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ButtonInnerBrush}"/>
                         </Border>
                         <Border BorderThickness="1" BorderBrush="Transparent">
@@ -136,6 +137,8 @@
             <Trigger Property="IsChecked" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SelectionHoverBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource SelectionBorderBrush}"/>
+                <!-- Pointing at it only brightens the edge, so it still looks on. -->
+                <Setter Property="controls:Fade.Brush" Value="{DynamicResource SelectionHoverBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

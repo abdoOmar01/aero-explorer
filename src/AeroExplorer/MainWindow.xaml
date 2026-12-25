@@ -105,14 +105,31 @@
                         </StackPanel>
                     </Button>
                     <Rectangle Style="{StaticResource ToolSeparator}"/>
-                    <ToggleButton Style="{StaticResource ToolToggleButton}" ToolTip="Show hidden files and folders"
+                    <ToggleButton x:Name="HiddenItemsButton" AutomationProperties.Name="Hidden items"
                                   IsChecked="{Binding DataContext.ShowHidden, RelativeSource={RelativeSource AncestorType=Window}}">
-                        <StackPanel Orientation="Horizontal">
-                            <Image Source="{StaticResource IconHidden}" Width="16" Height="16"/>
-                            <TextBlock Text="Hidden items" Margin="5,0,0,0"/>
-                        </StackPanel>
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ToolToggleButton}">
+                                <Setter Property="ToolTip" Value="Show hidden items (Ctrl+H)"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="ToolTip" Value="Stop showing hidden items (Ctrl+H)"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                        <Image Width="16" Height="16">
+                            <Image.Style>
+                                <Style TargetType="Image">
+                                    <Setter Property="Source" Value="{StaticResource IconHiddenOff}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Source" Value="{StaticResource IconHidden}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Image.Style>
+                        </Image>
                     </ToggleButton>
-                    <Rectangle Style="{StaticResource ToolSeparator}"/>
                     <Grid DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                         <ToggleButton x:Name="SettingsButton" Style="{StaticResource ToolToggleButton}" ToolTip="Appearance"
                                       IsChecked="{Binding IsOpen, ElementName=SettingsPopup}">

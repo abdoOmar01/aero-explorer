@@ -239,19 +239,38 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- Hidden items: eye -->
+    <!-- Hidden items shown: open eye -->
     <DrawingImage x:Key="IconHidden">
         <DrawingImage.Drawing>
             <DrawingGroup>
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
-                <GeometryDrawing Brush="White" Geometry="M0.8,8 C3.5,3.2 12.5,3.2 15.2,8 C12.5,12.8 3.5,12.8 0.8,8 Z">
-                    <GeometryDrawing.Pen><Pen Brush="#3D6E99" Thickness="1"/></GeometryDrawing.Pen>
+                <GeometryDrawing Brush="White" Geometry="M0.8,8 C3.6,3 12.4,3 15.2,8 C12.4,13 3.6,13 0.8,8 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#3D7FB5" Thickness="1.2" LineJoin="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="{StaticResource IconBlueBrush}">
-                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="2.8" RadiusY="2.8"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="3.2" RadiusY="3.2"/></GeometryDrawing.Geometry>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="#0D2A44">
-                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="1.2" RadiusY="1.2"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="1.4" RadiusY="1.4"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="9.2,6.7" RadiusX="0.8" RadiusY="0.8"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Hidden items not shown: closed eye -->
+    <DrawingImage x:Key="IconHiddenOff">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <!-- The lowered lid, then its lashes -->
+                <GeometryDrawing Geometry="M1,6.4 C4,10.8 12,10.8 15,6.4">
+                    <GeometryDrawing.Pen><Pen Brush="#6F93B3" Thickness="1.5" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M3.2,8.7 L1.9,10.8 M6.3,9.8 L5.7,12.2 M9.7,9.8 L10.3,12.2 M12.8,8.7 L14.1,10.8">
+                    <GeometryDrawing.Pen><Pen Brush="#6F93B3" Thickness="1.3" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
