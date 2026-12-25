@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using AeroExplorer.Interop;
 using AeroExplorer.Services;
 using IOPath = System.IO.Path;
@@ -181,7 +182,7 @@ public partial class PropertiesWindow : Window
             FreeText.Text = ExactSize(free);
             DrivePanel.Visibility = Visibility.Visible;
             double fraction = total > 0 ? (double)used / total : 0;
-            if (fraction >= 0.9) UsedSwatch.Background = (Brush)FindResource("RingFullBrush");
+            if (fraction >= 0.9) UsedSwatch.SetResourceReference(Border.BackgroundProperty, "RingFullBrush");
             DrawRing(fraction);
         }
         catch (IOException ex)
@@ -367,31 +368,22 @@ public partial class PropertiesWindow : Window
     private void DrawRing(double usedFraction)
     {
         const double size = 132, thickness = 26;
-        var used = (Brush)FindResource(usedFraction >= 0.9 ? "RingFullBrush" : "RingUsedBrush");
-        var free = (Brush)FindResource("RingFreeBrush");
 
         // Soft shadow under the ring.
-        Ring.Children.Add(new System.Windows.Shapes.Ellipse
+        Add(new Ellipse
         {
-            Stroke = new SolidColorBrush(Color.FromArgb(0x40, 0x12, 0x4E, 0x80)),
             StrokeThickness = thickness,
             Margin = new Thickness(thickness / 2, thickness / 2 + 2, thickness / 2, thickness / 2 - 2),
             Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 6 },
-        });
-        Ring.Children.Add(new System.Windows.Shapes.Ellipse { Stroke = free, StrokeThickness = thickness, Margin = new Thickness(thickness / 2) });
+        }, "RingShadowBrush");
+        Add(new Ellipse { StrokeThickness = thickness, Margin = new Thickness(thickness / 2) }, "RingFreeBrush");
         if (usedFraction > 0)
-            Ring.Children.Add(Arc(size, thickness, Math.Min(usedFraction, 0.9999), used));
+            Add(Arc(size, thickness, Math.Min(usedFraction, 0.9999)), usedFraction >= 0.9 ? "RingFullBrush" : "RingUsedBrush");
 
         // Rims and a glossy highlight over the top half.
-        var rim = new SolidColorBrush(Color.FromArgb(0x90, 0x5E, 0x8F, 0xB5));
-        Ring.Children.Add(new System.Windows.Shapes.Ellipse { Stroke = rim, StrokeThickness = 1 });
-        Ring.Children.Add(new System.Windows.Shapes.Ellipse { Stroke = rim, StrokeThickness = 1, Margin = new Thickness(thickness) });
-        Ring.Children.Add(new System.Windows.Shapes.Ellipse
-        {
-            StrokeThickness = thickness / 2,
-            Margin = new Thickness(thickness / 4 + 1),
-            Stroke = new LinearGradientBrush(Color.FromArgb(0x90, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90),
-        });
+        Add(new Ellipse { StrokeThickness = 1 }, "RingRimBrush");
+        Add(new Ellipse { StrokeThickness = 1, Margin = new Thickness(thickness) }, "RingRimBrush");
+        Add(new Ellipse { StrokeThickness = thickness / 2, Margin = new Thickness(thickness / 4 + 1) }, "RingShineBrush");
 
         Ring.Children.Add(new TextBlock
         {
@@ -401,10 +393,16 @@ public partial class PropertiesWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         });
+
+        void Add(Shape shape, string strokeKey)
+        {
+            shape.SetResourceReference(Shape.StrokeProperty, strokeKey);
+            Ring.Children.Add(shape);
+        }
     }
 
     /// <summary>A ring segment from the top, clockwise, covering <paramref name="fraction"/> of the circle.</summary>
-    private static System.Windows.Shapes.Path Arc(double size, double thickness, double fraction, Brush fill)
+    private static System.Windows.Shapes.Path Arc(double size, double thickness, double fraction)
     {
         double r = (size - thickness) / 2, c = size / 2;
         double angle = fraction * 2 * Math.PI;
@@ -415,7 +413,6 @@ public partial class PropertiesWindow : Window
         return new System.Windows.Shapes.Path
         {
             Data = new PathGeometry([figure]),
-            Stroke = fill,
             StrokeThickness = thickness,
         };
     }

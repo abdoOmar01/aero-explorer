@@ -64,7 +64,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="SizeCell">
-            <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" Foreground="{StaticResource SubtleTextBrush}"/>
+            <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" Foreground="{DynamicResource SubtleTextBrush}"/>
         </DataTemplate>
 
         <DataTemplate x:Key="TileTemplate">
@@ -132,14 +132,7 @@
 
         <!-- Rubber-band selection rectangle -->
         <Canvas x:Name="MarqueeLayer" IsHitTestVisible="False" ClipToBounds="True">
-            <Border x:Name="Marquee" Visibility="Collapsed" CornerRadius="2" BorderThickness="1" BorderBrush="#1E90FF">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#4D7FD4FF" Offset="0"/>
-                        <GradientStop Color="#3300A0E8" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-            </Border>
+            <Border x:Name="Marquee" Visibility="Collapsed" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource MarqueeBrush}"/>
         </Canvas>
     </Grid>
 </UserControl>

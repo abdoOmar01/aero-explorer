@@ -2,22 +2,15 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <Border x:Name="Glow" CornerRadius="6" Margin="-2" Background="#8000B4D8" Opacity="0">
+        <Border x:Name="Glow" CornerRadius="6" Margin="-2" Background="{DynamicResource FieldGlowBrush}" Opacity="0">
             <Border.Effect>
                 <BlurEffect Radius="5"/>
             </Border.Effect>
         </Border>
-        <Border x:Name="Frame" CornerRadius="4" BorderThickness="1" BorderBrush="#8DB6D3" Background="#F2FFFFFF"
+        <Border x:Name="Frame" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource FieldBorderBrush}" Background="{DynamicResource AddressBrush}"
                 MouseLeftButtonDown="OnBarMouseDown" Cursor="IBeam">
             <Grid>
-                <Border CornerRadius="3,3,0,0" Height="5" VerticalAlignment="Top" IsHitTestVisible="False">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#22104E80" Offset="0"/>
-                            <GradientStop Color="#00104E80" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                </Border>
+                <Border CornerRadius="3,3,0,0" Height="5" VerticalAlignment="Top" IsHitTestVisible="False" Background="{DynamicResource FieldShadeBrush}"/>
 
                 <!-- Breadcrumb mode -->
                 <DockPanel x:Name="CrumbPanel" LastChildFill="True">

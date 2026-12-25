@@ -7,9 +7,9 @@
         Title="{Binding SelectedTab.CurrentName, StringFormat={}{0} - AeroExplorer}"
         Width="1120" Height="720" MinWidth="680" MinHeight="420"
         FontFamily="Segoe UI" FontSize="12"
-        Foreground="{StaticResource TextBrush}"
-        Background="#5DBAF0"
-        BorderBrush="#B04F94C4"
+        Foreground="{DynamicResource TextBrush}"
+        Background="{DynamicResource WindowBrush}"
+        BorderBrush="{DynamicResource WindowBorderBrush}"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
 
@@ -115,13 +115,13 @@
                         <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsButton}" Placement="Bottom"
                                HorizontalOffset="-236" VerticalOffset="2" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
                             <ContentControl Style="{StaticResource PopupPanel}">
-                                <StackPanel Width="250" Margin="10,8,10,10" TextElement.Foreground="{StaticResource TextBrush}">
+                                <StackPanel Width="250" Margin="10,8,10,10" TextElement.Foreground="{DynamicResource TextBrush}">
                                     <TextBlock Text="Appearance" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
                                     <CheckBox x:Name="GlassSwitch" Style="{StaticResource AeroSwitch}" IsChecked="{Binding GlassEnabled}">
                                         <StackPanel>
                                             <TextBlock Text="Glass window"/>
                                             <TextBlock x:Name="GlassHint" Text="See the desktop and other windows through this one."
-                                                       FontSize="11" Foreground="{StaticResource SubtleTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                       FontSize="11" Foreground="{DynamicResource SubtleTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </CheckBox>
                                     <DockPanel Margin="0,12,0,0" IsEnabled="{Binding GlassEnabled}">
@@ -135,8 +135,8 @@
                                             </Style>
                                         </DockPanel.Style>
                                         <TextBlock DockPanel.Dock="Top" Text="Transparency" Margin="0,0,0,2"/>
-                                        <TextBlock DockPanel.Dock="Left" Text="Subtle" FontSize="11" Foreground="{StaticResource SubtleTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock DockPanel.Dock="Right" Text="Strong" FontSize="11" Foreground="{StaticResource SubtleTextBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock DockPanel.Dock="Left" Text="Subtle" FontSize="11" Foreground="{DynamicResource SubtleTextBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="Strong" FontSize="11" Foreground="{DynamicResource SubtleTextBrush}" VerticalAlignment="Center"/>
                                         <Slider Style="{StaticResource AeroSlider}" Minimum="0.15" Maximum="1" Margin="8,0"
                                                 Value="{Binding GlassAmount}" SmallChange="0.05" LargeChange="0.1"
                                                 IsMoveToPointEnabled="True"/>
@@ -146,7 +146,7 @@
                                         <StackPanel>
                                             <TextBlock Text="Blur what's behind"/>
                                             <TextBlock Text="Frosted glass instead of clear." FontSize="11"
-                                                       Foreground="{StaticResource SubtleTextBrush}" Margin="0,2,0,0"/>
+                                                       Foreground="{DynamicResource SubtleTextBrush}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </CheckBox>
                                 </StackPanel>
@@ -241,7 +241,7 @@
                     <views:FileListView x:Name="FileList"/>
 
                     <TextBlock Text="{Binding EmptyText}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,64,0,0"
-                               Foreground="{StaticResource SubtleTextBrush}" IsHitTestVisible="False"
+                               Foreground="{DynamicResource SubtleTextBrush}" IsHitTestVisible="False"
                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
 
                     <ProgressBar Style="{StaticResource AeroProgressBar}" IsIndeterminate="True" VerticalAlignment="Top" Margin="8,0"
@@ -271,7 +271,7 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding CancelZipCommand}" Content="Cancel" Margin="8,0,0,0"/>
                 <ProgressBar DockPanel.Dock="Right" Style="{StaticResource AeroProgressBar}" Width="220" Height="10" Maximum="1"
-                             Background="#40FFFFFF" BorderBrush="{StaticResource SubtleTextBrush}" BorderThickness="1"
+                             Background="{DynamicResource ZipTrackBrush}" BorderBrush="{DynamicResource SubtleTextBrush}" BorderThickness="1"
                              Value="{Binding ZipProgress, Mode=OneWay}" AutomationProperties.Name="{Binding ZipText}"/>
                 <TextBlock Text="{Binding ZipText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,16,0"/>
             </DockPanel>
@@ -281,8 +281,8 @@
         <ContentControl Grid.Row="5" Margin="10,8,10,10" Style="{StaticResource GlossBar}" Padding="12,4" DataContext="{Binding SelectedTab}">
             <DockPanel>
                 <TextBlock Text="{Binding ItemCountText}"/>
-                <TextBlock Text="{Binding SelectionText}" Margin="24,0,0,0" Foreground="{StaticResource SubtleTextBrush}"/>
-                <TextBlock Text="{Binding SearchStatusText}" Margin="24,0,0,0" Foreground="{StaticResource SubtleTextBrush}" FontStyle="Italic"/>
+                <TextBlock Text="{Binding SelectionText}" Margin="24,0,0,0" Foreground="{DynamicResource SubtleTextBrush}"/>
+                <TextBlock Text="{Binding SearchStatusText}" Margin="24,0,0,0" Foreground="{DynamicResource SubtleTextBrush}" FontStyle="Italic"/>
             </DockPanel>
         </ContentControl>
     </Grid>

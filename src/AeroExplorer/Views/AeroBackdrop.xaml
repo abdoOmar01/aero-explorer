@@ -3,52 +3,24 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              IsHitTestVisible="False" Focusable="False">
     <!-- The sky behind everything: soft light, aurora swooshes and floating bubbles. All vector, all original. -->
-    <Grid ClipToBounds="True" Background="{StaticResource SkyBrush}">
+    <Grid ClipToBounds="True" Background="{DynamicResource SkyBrush}">
 
         <!-- Sun glow, top left -->
-        <Ellipse Width="760" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-260,-280,0,0">
-            <Ellipse.Fill>
-                <RadialGradientBrush>
-                    <GradientStop Color="#A6FFFFFF" Offset="0"/>
-                    <GradientStop Color="#00FFFFFF" Offset="1"/>
-                </RadialGradientBrush>
-            </Ellipse.Fill>
-        </Ellipse>
+        <Ellipse Width="760" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-260,-280,0,0" Fill="{DynamicResource SunGlowBrush}"/>
 
         <!-- Fresh green glow, bottom left -->
-        <Ellipse Width="900" Height="520" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-320,0,0,-320">
-            <Ellipse.Fill>
-                <RadialGradientBrush>
-                    <GradientStop Color="#7044C96E" Offset="0"/>
-                    <GradientStop Color="#0044C96E" Offset="1"/>
-                </RadialGradientBrush>
-            </Ellipse.Fill>
-        </Ellipse>
+        <Ellipse Width="900" Height="520" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-320,0,0,-320" Fill="{DynamicResource GreenGlowBrush}"/>
 
         <!-- Aqua glow, bottom right -->
-        <Ellipse Width="760" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-260,-280">
-            <Ellipse.Fill>
-                <RadialGradientBrush>
-                    <GradientStop Color="#6600C8E8" Offset="0"/>
-                    <GradientStop Color="#0000C8E8" Offset="1"/>
-                </RadialGradientBrush>
-            </Ellipse.Fill>
-        </Ellipse>
+        <Ellipse Width="760" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-260,-280" Fill="{DynamicResource AquaGlowBrush}"/>
 
         <!-- Light swooshes across the top -->
         <Viewbox Stretch="Fill" VerticalAlignment="Top" Height="230">
             <Canvas Width="1600" Height="230">
-                <Path Data="M0,150 C300,70 600,210 900,120 S1400,20 1600,90 L1600,0 L0,0 Z">
-                    <Path.Fill>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#00FFFFFF" Offset="0"/>
-                            <GradientStop Color="#38FFFFFF" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Path.Fill>
-                </Path>
-                <Path Data="M0,178 C320,92 620,232 940,140 S1420,50 1600,118" Stroke="#80FFFFFF" StrokeThickness="2"/>
-                <Path Data="M0,196 C340,112 640,246 960,160 S1430,74 1600,140" Stroke="#38FFFFFF" StrokeThickness="6"/>
-                <Path Data="M0,214 C360,140 660,258 980,184 S1440,104 1600,166" Stroke="#24FFFFFF" StrokeThickness="12"/>
+                <Path Data="M0,150 C300,70 600,210 900,120 S1400,20 1600,90 L1600,0 L0,0 Z" Fill="{DynamicResource SwooshBrush}"/>
+                <Path Data="M0,178 C320,92 620,232 940,140 S1420,50 1600,118" Stroke="{DynamicResource SwooshLineBrush}" StrokeThickness="2"/>
+                <Path Data="M0,196 C340,112 640,246 960,160 S1430,74 1600,140" Stroke="{DynamicResource SwooshLineSoftBrush}" StrokeThickness="6"/>
+                <Path Data="M0,214 C360,140 660,258 980,184 S1440,104 1600,166" Stroke="{DynamicResource SwooshLineFaintBrush}" StrokeThickness="12"/>
             </Canvas>
         </Viewbox>
 

@@ -180,6 +180,192 @@
         <GradientStop Color="#FFF1C4" Offset="1"/>
     </LinearGradientBrush>
 
+    <!-- Shadows and glows -->
+    <SolidColorBrush x:Key="CardShadowBrush" Color="#38124E80"/>
+    <SolidColorBrush x:Key="ButtonGlowBrush" Color="#7000B4D8"/>
+    <SolidColorBrush x:Key="OrbGlowBrush" Color="#A000D4FF"/>
+    <SolidColorBrush x:Key="CaptionGlowBrush" Color="#9000C8F0"/>
+    <SolidColorBrush x:Key="FieldGlowBrush" Color="#8000B4D8"/>
+    <SolidColorBrush x:Key="MenuShadowBrush" Color="#50124E80"/>
+    <SolidColorBrush x:Key="TabGlowBrush" Color="#7000C8F0"/>
+
+    <!-- Lines and arrows -->
+    <LinearGradientBrush x:Key="ToolSeparatorBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00669CC4" Offset="0"/>
+        <GradientStop Color="#99669CC4" Offset="0.5"/>
+        <GradientStop Color="#00669CC4" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ChevronBrush" Color="#3E5F7C"/>
+    <SolidColorBrush x:Key="ExpanderBrush" Color="#6F8DA6"/>
+    <SolidColorBrush x:Key="ExpanderOpenBrush" Color="#3D5B73"/>
+    <SolidColorBrush x:Key="ExpanderHoverBrush" Color="#1EA0E6"/>
+    <LinearGradientBrush x:Key="DividerBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#003C7FB1" Offset="0"/>
+        <GradientStop Color="#663C7FB1" Offset="0.15"/>
+        <GradientStop Color="#663C7FB1" Offset="0.85"/>
+        <GradientStop Color="#003C7FB1" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Orbs, switches and sliders -->
+    <SolidColorBrush x:Key="OrbBorderBrush" Color="#0C4A8C"/>
+    <SolidColorBrush x:Key="OrbDisabledBorderBrush" Color="#8098AC"/>
+    <SolidColorBrush x:Key="SwitchShineBrush" Color="#70FFFFFF"/>
+    <SolidColorBrush x:Key="KnobBorderBrush" Color="#6F8DA6"/>
+    <SolidColorBrush x:Key="SliderTrackBrush" Color="#D6E9F5"/>
+    <SolidColorBrush x:Key="ZipTrackBrush" Color="#40FFFFFF"/>
+
+    <!-- Caption buttons and tabs -->
+    <SolidColorBrush x:Key="CaptionTextBrush" Color="#163A5A"/>
+    <SolidColorBrush x:Key="CaptionBorderBrush" Color="#996E9FC4"/>
+    <SolidColorBrush x:Key="CaptionInnerBrush" Color="#80FFFFFF"/>
+    <LinearGradientBrush x:Key="TabActiveBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FAFFFFFF" Offset="0"/>
+        <GradientStop Color="#F0EEF8FE" Offset="0.5"/>
+        <GradientStop Color="#EBE2F3FD" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TabInactiveBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#80FFFFFF" Offset="0"/>
+        <GradientStop Color="#48FFFFFF" Offset="0.5"/>
+        <GradientStop Color="#30E6F6FF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TabHoverBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#C0FFFFFF" Offset="0"/>
+        <GradientStop Color="#88FFFFFF" Offset="0.5"/>
+        <GradientStop Color="#70E6F6FF" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="TabCloseTextBrush" Color="#4A6A85"/>
+    <SolidColorBrush x:Key="TabBorderBrush" Color="#8CFFFFFF"/>
+    <SolidColorBrush x:Key="TabShineBrush" Color="#66FFFFFF"/>
+    <SolidColorBrush x:Key="TabActiveShineBrush" Color="#E6FFFFFF"/>
+    <SolidColorBrush x:Key="NewTabPlusBrush" Color="#1F5E8E"/>
+    <SolidColorBrush x:Key="TabHoverBorderBrush" Color="#B3FFFFFF"/>
+    <Color x:Key="NewTabHaloColor">White</Color>
+
+    <!-- Text fields -->
+    <SolidColorBrush x:Key="FieldBrush" Color="#F5FFFFFF"/>
+    <SolidColorBrush x:Key="FieldBorderBrush" Color="#8DB6D3"/>
+    <LinearGradientBrush x:Key="FieldShadeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#22104E80" Offset="0"/>
+        <GradientStop Color="#00104E80" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="WatermarkBrush" Color="#8AA2B6"/>
+    <SolidColorBrush x:Key="FieldHoverBorderBrush" Color="#5AAEE0"/>
+    <SolidColorBrush x:Key="FieldFocusBorderBrush" Color="#2E95DA"/>
+    <SolidColorBrush x:Key="RenameBrush" Color="White"/>
+    <SolidColorBrush x:Key="RenameBorderBrush" Color="#2E8FD6"/>
+    <SolidColorBrush x:Key="AddressBrush" Color="#F2FFFFFF"/>
+
+    <!-- Scrollbars -->
+    <SolidColorBrush x:Key="ThumbBorderBrush" Color="#8DB9D8"/>
+    <SolidColorBrush x:Key="ThumbInnerBrush" Color="#A6FFFFFF"/>
+    <SolidColorBrush x:Key="ThumbHoverBorderBrush" Color="#3C9AD6"/>
+    <SolidColorBrush x:Key="ThumbDragBorderBrush" Color="#1E78B8"/>
+    <SolidColorBrush x:Key="ScrollTrackBrush" Color="#1A2A79B5"/>
+
+    <!-- Rows and headers -->
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#1B5E94"/>
+    <SolidColorBrush x:Key="HoverShineBrush" Color="#CCFFFFFF"/>
+    <SolidColorBrush x:Key="SelectionShineBrush" Color="#B3FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderTextBrush" Color="#2C5373"/>
+    <SolidColorBrush x:Key="HeaderLineBrush" Color="#33467FA8"/>
+    <SolidColorBrush x:Key="HeaderSeparatorBrush" Color="#5592BEDD"/>
+    <LinearGradientBrush x:Key="MarqueeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#4D7FD4FF" Offset="0"/>
+        <GradientStop Color="#3300A0E8" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Menus and popups -->
+    <LinearGradientBrush x:Key="MenuBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F7FFFFFF" Offset="0"/>
+        <GradientStop Color="#F2F4FAFE" Offset="0.5"/>
+        <GradientStop Color="#EEE6F3FC" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MenuSheenBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#A0FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MenuHighlightBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EAF8FF" Offset="0"/>
+        <GradientStop Color="#CDEEFD" Offset="0.48"/>
+        <GradientStop Color="#A9DEF8" Offset="0.5"/>
+        <GradientStop Color="#C6EBFC" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="MenuBorderBrush" Color="#9A5E9FCB"/>
+    <SolidColorBrush x:Key="MenuInnerBrush" Color="#E6FFFFFF"/>
+    <LinearGradientBrush x:Key="MenuSeparatorBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#40669CC4" Offset="0"/>
+        <GradientStop Color="#A0669CC4" Offset="0.3"/>
+        <GradientStop Color="#20669CC4" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="MenuSeparatorLightBrush" Color="#E6FFFFFF"/>
+    <SolidColorBrush x:Key="CheckMarkBrush" Color="#14558C"/>
+    <SolidColorBrush x:Key="MenuHighlightBorderBrush" Color="#6FBDE8"/>
+    <SolidColorBrush x:Key="MenuHighlightShineBrush" Color="#C8FFFFFF"/>
+    <SolidColorBrush x:Key="MenuArrowHoverBrush" Color="#1E78B8"/>
+    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#7FAED0"/>
+    <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#E2BE5E"/>
+
+    <!-- Window and sky -->
+    <SolidColorBrush x:Key="WindowBrush" Color="#5DBAF0"/>
+    <SolidColorBrush x:Key="WindowBorderBrush" Color="#B04F94C4"/>
+    <RadialGradientBrush x:Key="SunGlowBrush">
+        <GradientStop Color="#A6FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="GreenGlowBrush">
+        <GradientStop Color="#7044C96E" Offset="0"/>
+        <GradientStop Color="#0044C96E" Offset="1"/>
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="AquaGlowBrush">
+        <GradientStop Color="#6600C8E8" Offset="0"/>
+        <GradientStop Color="#0000C8E8" Offset="1"/>
+    </RadialGradientBrush>
+    <LinearGradientBrush x:Key="SwooshBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00FFFFFF" Offset="0"/>
+        <GradientStop Color="#38FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SwooshLineBrush" Color="#80FFFFFF"/>
+    <SolidColorBrush x:Key="SwooshLineSoftBrush" Color="#38FFFFFF"/>
+    <SolidColorBrush x:Key="SwooshLineFaintBrush" Color="#24FFFFFF"/>
+
+    <!-- Check boxes and drive space -->
+    <SolidColorBrush x:Key="CheckBoxBorderBrush" Color="#8E8F8F"/>
+    <LinearGradientBrush x:Key="CheckBoxBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#E3E9EF" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="CheckBoxMarkBrush" Color="#1E5F9E"/>
+    <LinearGradientBrush x:Key="CheckBoxMixedBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#5EC0F2" Offset="0"/>
+        <GradientStop Color="#1E6FB8" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="CheckBoxHoverBorderBrush" Color="#3C9FE0"/>
+    <LinearGradientBrush x:Key="CheckBoxHoverBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F4FBFF" Offset="0"/>
+        <GradientStop Color="#C8E8FB" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RingUsedBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#5ED2FF" Offset="0"/>
+        <GradientStop Color="#1F86D6" Offset="0.55"/>
+        <GradientStop Color="#0E5AA8" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RingFreeBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#DCE8F2" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RingFullBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF8A7A" Offset="0"/>
+        <GradientStop Color="#D9342B" Offset="0.55"/>
+        <GradientStop Color="#A61E18" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="RingFreeBorderBrush" Color="#A0B8CC"/>
+    <SolidColorBrush x:Key="RingShadowBrush" Color="#40124E80"/>
+    <SolidColorBrush x:Key="RingRimBrush" Color="#905E8FB5"/>
+    <LinearGradientBrush x:Key="RingShineBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#90FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+
     <!-- ===== Decorative bubbles ===== -->
     <RadialGradientBrush x:Key="BubbleRimBrush">
         <GradientStop Color="#00FFFFFF" Offset="0.5"/>
