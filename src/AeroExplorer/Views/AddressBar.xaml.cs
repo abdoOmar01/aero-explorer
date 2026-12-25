@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using AeroExplorer.Controls;
 using AeroExplorer.Services;
 using AeroExplorer.ViewModels;
 
@@ -26,7 +27,7 @@ public partial class AddressBar : UserControl
         PathBox.Text = Vm.IsThisPc ? Locations.ThisPcName : Vm.CurrentPath;
         CrumbPanel.Visibility = Visibility.Hidden;
         PathBox.Visibility = Visibility.Visible;
-        Glow.Opacity = 1;
+        Fade.SetShown(Glow, true);
         Frame.SetResourceReference(Border.BorderBrushProperty, "ButtonHoverBorderBrush");
         PathBox.Focus();
         PathBox.SelectAll();
@@ -36,7 +37,7 @@ public partial class AddressBar : UserControl
     {
         PathBox.Visibility = Visibility.Collapsed;
         CrumbPanel.Visibility = Visibility.Visible;
-        Glow.Opacity = 0;
+        Fade.SetShown(Glow, false);
         Frame.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
     }
 

@@ -67,7 +67,7 @@ public partial class TabViewModel : ObservableObject
     [ObservableProperty] private ImageSource? currentIcon;
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private bool isEmpty;
-    [ObservableProperty] private string emptyText = "";
+    [ObservableProperty] private EmptyState empty = EmptyState.For("", isSearching: false, isThisPc: false);
     [ObservableProperty] private string itemCountText = "";
     [ObservableProperty] private string selectionText = "";
     [ObservableProperty] private ViewMode viewMode = ViewMode.Details;
@@ -454,6 +454,9 @@ public partial class TabViewModel : ObservableObject
         ApplyView(incremental: false, keepSelection: true);
     }
 
+    [RelayCommand]
+    private void ClearSearch() => SearchText = "";
+
     // ---- Searching subfolders ----------------------------------------------------------------
 
     private void ClearDeepSearch()
@@ -663,9 +666,7 @@ public partial class TabViewModel : ObservableObject
     {
         int count = Items.Count;
         IsEmpty = count == 0;
-        EmptyText = IsSearching ? "Searching…"
-            : SearchText.Trim().Length > 0 ? "No items match your search."
-            : "This folder is empty.";
+        Empty = EmptyState.For(SearchText, IsSearching, IsThisPc);
         ItemCountText = count == 1 ? "1 item" : $"{count:N0} items";
     }
 

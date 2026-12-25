@@ -77,7 +77,13 @@
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          Tag="{Binding SearchPlaceholder}" PreviewKeyDown="OnSearchKeyDown"/>
                 <Image Source="{StaticResource IconSearch}" Width="16" Height="16" HorizontalAlignment="Right"
-                       Margin="0,0,7,0" IsHitTestVisible="False" Opacity="0.85"/>
+                       Margin="0,0,7,0" IsHitTestVisible="False" Opacity="0.85"
+                       Visibility="{Binding SearchText, Converter={StaticResource NullToVis}, ConverterParameter=Invert}"/>
+                <Button Style="{StaticResource SmallFlatButton}" Command="{Binding ClearSearchCommand}" Click="OnClearSearchClick"
+                        ToolTip="Clear search (Esc)" Width="20" Height="20" Padding="0" HorizontalAlignment="Right" Margin="0,0,5,0"
+                        Visibility="{Binding SearchText, Converter={StaticResource NullToVis}}">
+                    <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="9"/>
+                </Button>
             </Grid>
 
             <Button DockPanel.Dock="Right" Style="{StaticResource GlossyButton}" Command="{Binding RefreshCommand}"
@@ -247,9 +253,8 @@
                 <Grid>
                     <views:FileListView x:Name="FileList"/>
 
-                    <TextBlock Text="{Binding EmptyText}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,64,0,0"
-                               Foreground="{DynamicResource SubtleTextBrush}" IsHitTestVisible="False"
-                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
+                    <views:EmptyFolderView HorizontalAlignment="Center" VerticalAlignment="Top" Margin="16,72,16,0"
+                                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
 
                     <ProgressBar Style="{StaticResource AeroProgressBar}" IsIndeterminate="True" VerticalAlignment="Top" Margin="8,0"
                                  Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>

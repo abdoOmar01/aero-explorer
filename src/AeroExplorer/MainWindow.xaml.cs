@@ -399,6 +399,9 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Ready for the next search.</summary>
+    private void OnClearSearchClick(object sender, RoutedEventArgs e) => SearchBox.Focus();
+
     private TabViewModel? Tab => _vm.SelectedTab;
 
     private static void Run(ICommand? command)

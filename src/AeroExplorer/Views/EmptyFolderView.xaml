@@ -1,0 +1,79 @@
+<UserControl x:Class="AeroExplorer.Views.EmptyFolderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <!-- Only the buttons take the mouse: everything else lets it through to the empty list behind, so
+         right-clicking, dropping files and drag-selecting work there. -->
+    <UserControl.Resources>
+        <Style x:Key="Choice" TargetType="Button" BasedOn="{StaticResource GlossyButton}">
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Margin" Value="0,14,0,0"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+        </Style>
+        <Style x:Key="Picture" TargetType="Image">
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Image x:Name="FolderPicture" Width="72" Height="72" Opacity="0.75">
+            <Image.Style>
+                <Style TargetType="Image" BasedOn="{StaticResource Picture}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Empty.Kind}" Value="Folder">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Image.Style>
+        </Image>
+        <Image Source="{StaticResource IconSearch}" Width="48" Height="48" Margin="0,12" Opacity="0.85">
+            <Image.Style>
+                <Style TargetType="Image" BasedOn="{StaticResource Picture}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Empty.Kind}" Value="Folder">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Image.Style>
+        </Image>
+        <TextBlock Text="{Binding Empty.Title}" FontSize="15" HorizontalAlignment="Center" MaxWidth="460" Margin="0,8,0,0"
+                   TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Text="{Binding Empty.Hint}" Foreground="{DynamicResource SubtleTextBrush}" HorizontalAlignment="Center" MaxWidth="460"
+                   Margin="0,4,0,0" TextWrapping="Wrap" TextAlignment="Center" IsHitTestVisible="False"
+                   Visibility="{Binding Empty.Hint, Converter={StaticResource NullToVis}}"/>
+        <Button Command="{Binding NewFolderCommand}" AutomationProperties.Name="New folder">
+            <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource Choice}">
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Empty.Kind}" Value="Folder"/>
+                                <Condition Binding="{Binding CanCreate}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
+            <StackPanel Orientation="Horizontal">
+                <Image Source="{StaticResource IconNewFolder}" Width="16" Height="16"/>
+                <TextBlock Text="New folder" Margin="6,0,0,0"/>
+            </StackPanel>
+        </Button>
+        <Button Command="{Binding ClearSearchCommand}" Content="Clear search" AutomationProperties.Name="Clear search">
+            <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource Choice}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Empty.Kind}" Value="NoMatches">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
+        </Button>
+    </StackPanel>
+</UserControl>
