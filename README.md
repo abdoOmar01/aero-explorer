@@ -28,6 +28,10 @@ all wrapped in Aero styling.
 | --- | --- |
 | ![Details view listing search matches with a Folder column](docs/screenshot-details.png) | ![Aero-styled right-click menu on an image](docs/screenshot-menu.png) |
 
+| Night sky | This PC |
+| --- | --- |
+| ![The same window with the night theme: dark glass under a starry sky](docs/screenshot-night.png) | ![Drives on This PC with bars showing how full they are](docs/screenshot-drives.png) |
+
 <p align="center">
   <img src="docs/screenshot-props.png" alt="Aero Properties window for a folder" width="420">
   <br><em>Properties window, with the folder's size counted live</em>
@@ -66,6 +70,8 @@ dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each fold
   others or those to its right, or reopen a closed one. Open tabs are restored next time.
 - **Six views**: Details, List, Small, Medium, Large and Extra large icons, from the View button or the
   right-click menu. Ctrl+mouse wheel steps through them, keeping your selection and your place in the folder.
+- **Drives on This PC** show their free space and a glossy bar of the space in use, which turns red from 90% full
+  (in Medium, Large and Extra large icons).
 - **ZIP files**: "Compress to ZIP" and "Extract here" in the right-click menu, with progress and Cancel.
   Nothing that exists is ever replaced, a cancelled job leaves nothing behind, and files from a downloaded ZIP
   keep Windows' "from the internet" mark. Password-protected ZIPs and other archive types need another program.
@@ -88,7 +94,7 @@ dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each fold
 - **Search in subfolders**: typing in the search box filters the folder at once, then also searches every
   subfolder below it. Matches from subfolders show their folder (a Folder column in Details, the full path
   as a tooltip in the other views), and "Open file location" jumps to them. `*` and `?` work as wildcards
-  (`*.txt`, `report?.pdf`). Esc clears the search.
+  (`*.txt`, `report?.pdf`). Esc or the X in the box clears the search.
 - **Type to select**: type the start of a name in the file list or the navigation tree to jump to it;
   type the same letter again to step through the names starting with it.
 - **Aero context menus** with Open in new tab, Open with, Copy as path, Properties and more.
@@ -98,6 +104,8 @@ dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each fold
 - **Aero Properties window** for files, folders (size and contents counted live), several items at once and
   drives (used and free space as a ring). Read-only and Hidden can be changed there; **More properties…**
   opens the Windows dialog for security, details and previous versions.
+- **Night sky** (gear button, top right): a dark theme with stars. It switches at once, open windows included.
+  Windows' own dialogs and the classic menu keep their usual look.
 - **Glass window** (gear button, top right): the window turns see-through so the desktop and other windows
   show through it, with a transparency slider and an optional frosted blur. Switching glass on or off
   reopens the window (tabs are kept); while it's on, the window has square corners and no system shadow.
@@ -112,7 +120,7 @@ Builds a Release copy into `%LocalAppData%\Programs\AeroExplorer` and adds an **
 shortcut. Run it again after changing the code to update the installed copy (close the app first).
 Remove it with `scripts\install.ps1 -Uninstall`. It needs the .NET 10 Desktop Runtime, which the SDK includes.
 
-Settings (window size, open tabs, views, pinned folders, hidden items, glass) are stored in
+Settings (window size, open tabs, views, pinned folders, hidden items, night sky, glass) are stored in
 `%AppData%\AeroExplorer\settings.json`. Unexpected errors are logged to `%LocalAppData%\AeroExplorer\errors.log`.
 
 ## Keyboard
