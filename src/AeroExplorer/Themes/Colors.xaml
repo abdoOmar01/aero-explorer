@@ -1,5 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!-- Night.xaml replaces these while the night theme is on, so styles and windows bind to them
+         with DynamicResource. -->
 
     <!-- ===== Core palette: sky, aqua, white ===== -->
     <Color x:Key="AeroBlueColor">#1E90FF</Color>
@@ -7,7 +10,7 @@
     <Color x:Key="AeroSkyColor">#7FD8F5</Color>
 
     <SolidColorBrush x:Key="TextBrush" Color="#15324B"/>
-    <SolidColorBrush x:Key="SubtleTextBrush" Color="#557189"/>
+    <SolidColorBrush x:Key="SubtleTextBrush" Color="#425E75"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#1E90FF"/>
     <SolidColorBrush x:Key="AquaBrush" Color="#00B4D8"/>
 
@@ -327,6 +330,8 @@
     <SolidColorBrush x:Key="SwooshLineBrush" Color="#80FFFFFF"/>
     <SolidColorBrush x:Key="SwooshLineSoftBrush" Color="#38FFFFFF"/>
     <SolidColorBrush x:Key="SwooshLineFaintBrush" Color="#24FFFFFF"/>
+    <sys:Double x:Key="StarsOpacity">0</sys:Double>
+    <sys:Double x:Key="BubblesOpacity">1</sys:Double>
 
     <!-- Check boxes and drive space -->
     <SolidColorBrush x:Key="CheckBoxBorderBrush" Color="#8E8F8F"/>

@@ -17,6 +17,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private TabViewModel? selectedTab;
     [ObservableProperty] private bool showHidden;
     [ObservableProperty] private string? errorMessage;
+    [ObservableProperty] private bool nightTheme;
     [ObservableProperty] private bool glassEnabled;
     [ObservableProperty] private double glassAmount = 0.5;
     [ObservableProperty] private bool glassBlur;

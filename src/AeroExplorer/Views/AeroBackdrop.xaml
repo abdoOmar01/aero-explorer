@@ -14,6 +14,42 @@
         <!-- Aqua glow, bottom right -->
         <Ellipse Width="760" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-260,-280" Fill="{DynamicResource AquaGlowBrush}"/>
 
+        <!-- Stars, at night only -->
+        <Canvas HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="{DynamicResource StarsOpacity}">
+            <Path Fill="#B0DCEBFF"
+                  Data="M723.2,168 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 M744.3,152 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0
+                          M294.3,154 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 M1268.4,28 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M144.3,243 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 M66.2,295 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0
+                          M1045.5,185 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0 M23.5,159 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0
+                          M303.5,73 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0 M741.2,132 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0
+                          M830.4,192 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0 M1059.4,137 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M1595.2,299 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 M1131.4,95 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M461.3,21 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 M640.4,254 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M1532.5,254 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0 M335.4,273 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M1568.5,119 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0 M1006.4,234 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M138.2,100 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 M1212.4,35 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M161.3,18 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 M283.4,168 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M304.5,220 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0 M1029.4,35 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M340.2,81 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 M1284.2,91 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0
+                          M336.2,118 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 M1026.2,30 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0
+                          M340.3,77 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 M525.5,89 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0
+                          M143.4,175 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0 M961.4,112 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M1534.3,145 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 M1385.5,55 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0
+                          M1452.4,245 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0 M303.2,222 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0
+                          M314.2,285 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 M965.5,126 a0.5,0.5 0 1 0 1,0 a0.5,0.5 0 1 0 -1,0
+                          M61.4,289 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0 M1126.3,77 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0
+                          M953.4,88 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0 M1152.4,21 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0
+                          M894.3,256 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 M447.4,275 a0.6,0.6 0 1 0 1.2,0 a0.6,0.6 0 1 0 -1.2,0"/>
+            <Path Fill="#F0FFFFFF"
+                  Data="M25.9,81 a1.1,1.1 0 1 0 2.2,0 a1.1,1.1 0 1 0 -2.2,0 M96,53 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0
+                          M914,39 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 M1424.8,294 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0
+                          M1105,175 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 M54.7,5 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0
+                          M1121.1,289 a0.9,0.9 0 1 0 1.8,0 a0.9,0.9 0 1 0 -1.8,0 M1016.8,145 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0
+                          M509.1,300 a0.9,0.9 0 1 0 1.8,0 a0.9,0.9 0 1 0 -1.8,0 M872.7,221 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0
+                          M1177.8,211 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0 M1462.8,106 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0
+                          M1439.9,261 a1.1,1.1 0 1 0 2.2,0 a1.1,1.1 0 1 0 -2.2,0 M1263.9,259 a1.1,1.1 0 1 0 2.2,0 a1.1,1.1 0 1 0 -2.2,0"/>
+        </Canvas>
+
         <!-- Light swooshes across the top -->
         <Viewbox Stretch="Fill" VerticalAlignment="Top" Height="230">
             <Canvas Width="1600" Height="230">
@@ -25,7 +61,7 @@
         </Viewbox>
 
         <!-- Bubbles drifting up on the right -->
-        <Canvas HorizontalAlignment="Right" VerticalAlignment="Top" Width="460" Height="300">
+        <Canvas HorizontalAlignment="Right" VerticalAlignment="Top" Width="460" Height="300" Opacity="{DynamicResource BubblesOpacity}">
             <Image Source="{StaticResource BubbleImage}" Canvas.Left="320" Canvas.Top="-24" Width="120" Height="120" Opacity="0.9"/>
             <Image Source="{StaticResource BubbleImage}" Canvas.Left="250" Canvas.Top="40" Width="54" Height="54"/>
             <Image Source="{StaticResource BubbleImage}" Canvas.Left="410" Canvas.Top="96" Width="40" Height="40"/>
@@ -34,7 +70,7 @@
         </Canvas>
 
         <!-- ...and a few rising from the bottom left -->
-        <Canvas HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="320" Height="320">
+        <Canvas HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="320" Height="320" Opacity="{DynamicResource BubblesOpacity}">
             <Image Source="{StaticResource BubbleImage}" Canvas.Left="-30" Canvas.Top="200" Width="140" Height="140" Opacity="0.85"/>
             <Image Source="{StaticResource BubbleImage}" Canvas.Left="110" Canvas.Top="210" Width="46" Height="46"/>
             <Image Source="{StaticResource BubbleImage}" Canvas.Left="60" Canvas.Top="140" Width="28" Height="28"/>

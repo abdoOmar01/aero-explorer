@@ -117,6 +117,13 @@
                             <ContentControl Style="{StaticResource PopupPanel}">
                                 <StackPanel Width="250" Margin="10,8,10,10" TextElement.Foreground="{DynamicResource TextBrush}">
                                     <TextBlock Text="Appearance" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <CheckBox Style="{StaticResource AeroSwitch}" Margin="0,0,0,12" IsChecked="{Binding NightTheme}">
+                                        <StackPanel>
+                                            <TextBlock Text="Night sky"/>
+                                            <TextBlock Text="Dark glass under the stars." FontSize="11"
+                                                       Foreground="{DynamicResource SubtleTextBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </CheckBox>
                                     <CheckBox x:Name="GlassSwitch" Style="{StaticResource AeroSwitch}" IsChecked="{Binding GlassEnabled}">
                                         <StackPanel>
                                             <TextBlock Text="Glass window"/>

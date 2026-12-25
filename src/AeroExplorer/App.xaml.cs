@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Threading;
 using AeroExplorer.Services;
 using AeroExplorer.ViewModels;
+using AeroExplorer.Views;
 
 namespace AeroExplorer;
 
@@ -41,7 +42,9 @@ public partial class App : Application
             }
         }
 
-        var window = new MainWindow(AppSettings.Load(), startPaths, view);
+        var settings = AppSettings.Load();
+        NightTheme.Apply(settings.NightTheme);
+        var window = new MainWindow(settings, startPaths, view);
         MainWindow = window;
         window.Show();
     }

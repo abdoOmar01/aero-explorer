@@ -69,7 +69,7 @@
             <DrawingGroup>
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
                 <GeometryDrawing Geometry="M5.6,10.4 L11.5,1.5 M10.4,10.4 L4.5,1.5">
-                    <GeometryDrawing.Pen><Pen Brush="#6C7E8F" Thickness="1.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#7C90A3" Thickness="1.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="#33FFFFFF">
                     <GeometryDrawing.Geometry>
@@ -78,7 +78,7 @@
                             <EllipseGeometry Center="11.7,12.3" RadiusX="2.4" RadiusY="2.4"/>
                         </GeometryGroup>
                     </GeometryDrawing.Geometry>
-                    <GeometryDrawing.Pen><Pen Brush="#1F6FC4" Thickness="1.5"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#2F86DC" Thickness="1.5"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
@@ -135,7 +135,7 @@
                     <GeometryDrawing.Pen><Pen Brush="#3D8FD6" Thickness="2"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Geometry="M11,2 L11,14 M9.5,2 L12.5,2 M9.5,14 L12.5,14">
-                    <GeometryDrawing.Pen><Pen Brush="#15324B" Thickness="1"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#4A83B4" Thickness="1"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
@@ -162,7 +162,7 @@
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
                 <GeometryDrawing Brush="{StaticResource IconBlueBrush}" Geometry="M1,2 L4,2 L4,5 L1,5 Z M1,6.5 L4,6.5 L4,9.5 L1,9.5 Z M1,11 L4,11 L4,14 L1,14 Z"/>
                 <GeometryDrawing Geometry="M6,3.5 L15,3.5 M6,8 L15,8 M6,12.5 L15,12.5">
-                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="1.5"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#6289AA" Thickness="1.5"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
@@ -217,7 +217,7 @@
                     <GeometryDrawing.Pen><Pen Brush="#1960A8" Thickness="0.6"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Geometry="M4.6,4.3 L7.6,4.3 M12.6,4.3 L15.6,4.3 M4.6,11.3 L7.6,11.3 M12.6,11.3 L15.6,11.3">
-                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="1.4"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#6289AA" Thickness="1.4"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
@@ -233,7 +233,7 @@
                     <GeometryDrawing.Pen><Pen Brush="#1960A8" Thickness="0.6"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Geometry="M4.6,2.7 L7.6,2.7 M12.6,2.7 L15.6,2.7 M4.6,7.9 L7.6,7.9 M12.6,7.9 L15.6,7.9 M4.6,13.1 L7.6,13.1 M12.6,13.1 L15.6,13.1">
-                    <GeometryDrawing.Pen><Pen Brush="#4F6F8A" Thickness="1.4"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#6289AA" Thickness="1.4"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
@@ -263,7 +263,7 @@
             <DrawingGroup>
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
                 <GeometryDrawing Geometry="M13,8 A5,5 0 1 1 9.71,3.3">
-                    <GeometryDrawing.Pen><Pen Brush="#2E9B1A" Thickness="2" StartLineCap="Round"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#3BAA25" Thickness="2" StartLineCap="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="{StaticResource IconGreenBrush}" Geometry="M10.6,0.9 L13.1,4.5 L8.8,5.6 Z">
                     <GeometryDrawing.Pen><Pen Brush="#24770F" Thickness="0.6"/></GeometryDrawing.Pen>
@@ -278,7 +278,7 @@
             <DrawingGroup>
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
                 <GeometryDrawing Geometry="M5,5.5 L9.5,5.5 A4,4 0 0 1 9.5,13.5 L5.5,13.5">
-                    <GeometryDrawing.Pen><Pen Brush="#1E6FC0" Thickness="2.2" EndLineCap="Round"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#2F86DC" Thickness="2.2" EndLineCap="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="{StaticResource IconBlueBrush}" Geometry="M1,5.5 L6.3,1.6 L6.3,9.4 Z">
                     <GeometryDrawing.Pen><Pen Brush="#13579C" Thickness="0.7" LineJoin="Round"/></GeometryDrawing.Pen>
@@ -330,7 +330,7 @@
             <DrawingGroup>
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
                 <GeometryDrawing Geometry="M8,10 L8,15.2">
-                    <GeometryDrawing.Pen><Pen Brush="#5B7183" Thickness="1.4" EndLineCap="Round"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#7A92A6" Thickness="1.4" EndLineCap="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="{StaticResource IconRedBrush}" Geometry="M5,1 L11,1 L11,2.8 L10,3.6 L10,6.4 L12.6,8.6 L12.6,10.2 L3.4,10.2 L3.4,8.6 L6,6.4 L6,3.6 L5,2.8 Z">
                     <GeometryDrawing.Pen><Pen Brush="#9C2015" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen>
@@ -357,11 +357,11 @@
             <DrawingGroup>
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
                 <GeometryDrawing Geometry="M10,10 L14.5,14.5">
-                    <GeometryDrawing.Pen><Pen Brush="#3A5F80" Thickness="2.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#5586AF" Thickness="2.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="#4DBFE8FF">
                     <GeometryDrawing.Geometry><EllipseGeometry Center="6.5,6.5" RadiusX="4.6" RadiusY="4.6"/></GeometryDrawing.Geometry>
-                    <GeometryDrawing.Pen><Pen Brush="#3A6E9E" Thickness="1.6"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Pen><Pen Brush="#4A8CC4" Thickness="1.6"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
