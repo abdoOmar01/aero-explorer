@@ -38,16 +38,97 @@ public partial class FileListView : UserControl
         UpdateHeaders();
     }
 
-    private SelectableListView ActiveList => _vm?.ViewMode == ViewMode.LargeIcons ? IconsList : DetailsList;
+    private SelectableListView ActiveList => View.Mode == ViewMode.Details ? DetailsList : IconsList;
 
-    /// <summary>Gives items to the visible list only: a hidden one would cost time in every folder.</summary>
-    private void BindActiveList()
+    private static readonly DependencyPropertyKey ViewPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(View), typeof(ViewInfo), typeof(FileListView), new PropertyMetadata(ViewModes.Info(ViewMode.Details)));
+
+    public static readonly DependencyProperty ViewProperty = ViewPropertyKey.DependencyProperty;
+
+    /// <summary>The view the lists are set up for (the tile panel takes its sizes from here).</summary>
+    public ViewInfo View => (ViewInfo)GetValue(ViewProperty);
+
+    /// <summary>
+    /// Shows the list for the tab's view, with the tiles it calls for. Only that list is given
+    /// items: a hidden one would cost time in every folder.
+    /// </summary>
+    private void ApplyView()
     {
+        var view = ViewModes.Info(_vm?.ViewMode ?? ViewMode.Details);
+        if (view != View && view.Mode != ViewMode.Details)
+        {
+            Resources["TileImageWidth"] = view.ImageWidth;
+            Resources["TileImageHeight"] = view.ImageHeight;
+            IconsList.ItemTemplate = (DataTemplate)Resources[view.IsCompact ? "CompactTemplate" : "TileTemplate"];
+            IconsList.ItemContainerStyle = (Style)Resources[view.IsCompact ? "CompactItem" : "TileItem"];
+            ScrollViewer.SetHorizontalScrollBarVisibility(IconsList, view.FillsColumns ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
+            ScrollViewer.SetVerticalScrollBarVisibility(IconsList, view.FillsColumns ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+        }
+        SetValue(ViewPropertyKey, view);
+
         var active = ActiveList;
         var hidden = active == DetailsList ? IconsList : DetailsList;
+        active.Visibility = Visibility.Visible;
+        hidden.Visibility = Visibility.Collapsed;
         hidden.ItemsSource = null;
         if (BindingOperations.GetBindingBase(active, ItemsControl.ItemsSourceProperty) == null)
             active.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(TabViewModel.Items)));
+    }
+
+    /// <summary>What to keep in place when the view changes: the selected item if it's in view, or else the first one that is.</summary>
+    private (FileItemViewModel? Item, bool AtTop) ItemInPlace()
+    {
+        var list = ActiveList;
+        if (FindDescendant<Panel>(list, p => p.IsItemsHost) is not { } panel || list.Items.Count == 0) return (null, false);
+        var bounds = new Rect(0, 0, panel.ActualWidth, panel.ActualHeight);
+        var inView = panel.Children.OfType<ListViewItem>()
+            .Where(c => c.TransformToAncestor(panel).TransformBounds(new Rect(c.RenderSize)) is var r && r.IntersectsWith(bounds) && r.Top >= -1 && r.Left >= -1)
+            .ToList();
+        var selected = inView.FirstOrDefault(c => c.IsSelected);
+        if (selected != null) return (selected.DataContext as FileItemViewModel, false);
+        var first = inView.MinBy(list.ItemContainerGenerator.IndexFromContainer);
+        // At the very top there's nothing to keep: stay there.
+        if (first == null || list.ItemContainerGenerator.IndexFromContainer(first) == 0) return (null, false);
+        return (first.DataContext as FileItemViewModel, true);
+    }
+
+    private void ScrollTo(FileItemViewModel item, bool atTop)
+    {
+        var list = ActiveList;
+        int index = list.Items.IndexOf(item);
+        if (index < 0) return; // another folder by now
+        if (atTop && FindDescendant<Panel>(list, p => p.IsItemsHost) is VirtualizingWrapPanel tiles)
+        {
+            tiles.ScrollToTop(index);
+        }
+        else
+        {
+            // Coming from below, scrolling a row into view leaves it at the top.
+            if (atTop) FindDescendant<ScrollViewer>(list, _ => true)?.ScrollToBottom();
+            list.UpdateLayout();
+            list.ScrollIntoView(item);
+        }
+    }
+
+    private int _wheelDelta;
+
+    protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
+    {
+        base.OnPreviewMouseWheel(e);
+        if (_vm == null || Keyboard.Modifiers != ModifierKeys.Control) return;
+        e.Handled = true;
+        // Touchpads send many small movements: a view for each notch's worth.
+        if (Math.Sign(e.Delta) != Math.Sign(_wheelDelta)) _wheelDelta = 0;
+        _wheelDelta += e.Delta;
+        int steps = _wheelDelta / Mouse.MouseWheelDeltaForOneLine;
+        _wheelDelta -= steps * Mouse.MouseWheelDeltaForOneLine;
+        if (steps != 0) _vm.ViewMode = ViewModes.Step(_vm.ViewMode, steps);
+    }
+
+    private void OnTilesPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.OriginalSource is TextBox || FindDescendant<Panel>(IconsList, p => p.IsItemsHost) is not VirtualizingWrapPanel tiles) return;
+        e.Handled = IconsList.MoveWithKey(tiles, e.Key, Keyboard.Modifiers);
     }
 
     public void FocusList()
@@ -72,7 +153,7 @@ public partial class FileListView : UserControl
         _vm.PropertyChanged += OnVmPropertyChanged;
         UpdateHeaders();
         UpdateFolderColumn();
-        BindActiveList();
+        ApplyView();
 
         // Switched tabs: the lists get the new tab's items, then its selection is put back.
         var tab = _vm;
@@ -94,14 +175,17 @@ public partial class FileListView : UserControl
         switch (e.PropertyName)
         {
             case nameof(TabViewModel.ViewMode):
-                // Carry the selection over to the list that just became visible.
-                var source = ActiveList == DetailsList ? IconsList : DetailsList;
+                // Carry the selection and the place over to the new view.
+                var source = ActiveList;
                 var selected = source.SelectedItems.Cast<FileItemViewModel>().ToList();
+                var (place, atTop) = ItemInPlace();
                 bool hadFocus = source.IsKeyboardFocusWithin;
-                BindActiveList();
+                ApplyView();
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
                 {
                     SelectItems(selected, edit: false, focus: hadFocus);
+                    if (hadFocus && selected.Count == 0) ActiveList.Focus();
+                    if (place != null) ScrollTo(place, atTop);
                     PushSelectionToViewModel();
                 });
                 break;
@@ -134,7 +218,11 @@ public partial class FileListView : UserControl
         var first = items.First(wanted.Contains);
         list.ScrollIntoView(first);
         list.UpdateLayout();
-        if (focus && list.ItemContainerGenerator.ContainerFromItem(first) is ListViewItem container) container.Focus();
+        if (focus && list.ItemContainerGenerator.ContainerFromItem(first) is ListViewItem container)
+        {
+            container.Focus();
+            list.SetAnchor(first);
+        }
         if (edit) first.IsEditing = true;
     }
 

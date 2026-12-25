@@ -29,7 +29,8 @@ public sealed class AppSettings
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-    private static string FilePath => Path.Combine(
+    /// <summary>Tests point this elsewhere, so they never touch the real settings.</summary>
+    internal static string FilePath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AeroExplorer", "settings.json");
 
     public static AppSettings Load() => Load(FilePath);

@@ -9,6 +9,8 @@ public enum FileChangeKind
     Copy,
     New,
     Delete,
+    Compress,
+    Extract,
 }
 
 /// <summary>
@@ -59,7 +61,7 @@ public sealed class UndoService
             .OfType<string>().Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (present.Count == 0) return (folders, [], missing);
 
-        bool removes = step.Kind is FileChangeKind.Copy or FileChangeKind.New;
+        bool removes = step.Kind is FileChangeKind.Copy or FileChangeKind.New or FileChangeKind.Compress or FileChangeKind.Extract;
         try
         {
             if (removes)

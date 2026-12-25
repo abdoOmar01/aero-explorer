@@ -27,8 +27,30 @@ public static class FileOperationService
 
     private static int _running;
 
-    /// <summary>True while a copy, move, delete or rename is still going on.</summary>
+    /// <summary>True while a copy, move, delete, rename or ZIP job is still going on.</summary>
     public static bool IsBusy => Volatile.Read(ref _running) > 0;
+
+    /// <summary>Counts as a running operation until disposed, for work done without the shell.</summary>
+    public static IDisposable BeginWork()
+    {
+        Interlocked.Increment(ref _running);
+        return new Work();
+    }
+
+    private static void EndWork()
+    {
+        if (Interlocked.Decrement(ref _running) == 0) BecameIdle?.Invoke();
+    }
+
+    private sealed class Work : IDisposable
+    {
+        private int _ended;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _ended, 1) == 0) EndWork();
+        }
+    }
 
     /// <summary>Raised (on a background thread) when the last running operation ends.</summary>
     public static event Action? BecameIdle;
@@ -109,7 +131,7 @@ public static class FileOperationService
     private static Task<FileOperationResult> RunAsync(IntPtr owner, uint flags, IReadOnlyList<string> sources, Action<IFileOperation> queue)
     {
         var tcs = new TaskCompletionSource<FileOperationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Interlocked.Increment(ref _running);
+        BeginWork();
         var thread = new Thread(() =>
         {
             IFileOperation? op = null;
@@ -136,7 +158,7 @@ public static class FileOperationService
             finally
             {
                 if (op != null) Marshal.ReleaseComObject(op);
-                if (Interlocked.Decrement(ref _running) == 0) BecameIdle?.Invoke();
+                EndWork();
             }
         })
         {

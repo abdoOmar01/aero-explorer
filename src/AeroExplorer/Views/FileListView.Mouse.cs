@@ -84,22 +84,34 @@ public partial class FileListView
         _bandMouse = e.GetPosition(_bandPanel);
         UpdateBand();
 
-        bool outside = _bandMouse.Y < 0 || _bandMouse.Y > _bandPanel.ActualHeight;
+        bool outside = Overshoot() != 0;
         if (outside && _bandActive) _bandScrollTimer.Start();
         else _bandScrollTimer.Stop();
     }
 
+    /// <summary>How far the mouse is past the edge, in the direction the list scrolls.</summary>
+    private double Overshoot()
+    {
+        if (_bandPanel == null) return 0;
+        bool sideways = ScrollsSideways;
+        double at = sideways ? _bandMouse.X : _bandMouse.Y, length = sideways ? _bandPanel.ActualWidth : _bandPanel.ActualHeight;
+        return at < 0 ? at : at > length ? at - length : 0;
+    }
+
+    private bool ScrollsSideways => _bandPanel is VirtualizingWrapPanel { FillsColumns: true };
+
     private void AutoScrollBand()
     {
         if (_bandPanel == null || _bandScroller == null) return;
-        double y = _bandMouse.Y, height = _bandPanel.ActualHeight;
-        double overshoot = y < 0 ? y : y > height ? y - height : 0;
+        double overshoot = Overshoot();
         if (overshoot == 0)
         {
             _bandScrollTimer.Stop();
             return;
         }
-        _bandScroller.ScrollToVerticalOffset(_bandScroller.VerticalOffset + Math.Clamp(overshoot, -60, 60) / 2);
+        double step = Math.Clamp(overshoot, -60, 60) / 2;
+        if (ScrollsSideways) _bandScroller.ScrollToHorizontalOffset(_bandScroller.HorizontalOffset + step);
+        else _bandScroller.ScrollToVerticalOffset(_bandScroller.VerticalOffset + step);
         _bandScroller.UpdateLayout();
         UpdateBand();
     }

@@ -12,6 +12,9 @@
     <AssemblyTitle>AeroExplorer</AssemblyTitle>
     <Version>0.1.0</Version>
     <ApplicationIcon>Assets\AeroExplorer.ico</ApplicationIcon>
+    <!-- Windows menu add-ons run inside this app. Those made with the old .NET Framework (Locale Emulator)
+         can't handle errors under hardware shadow stacks: Windows then ends the whole app. Explorer has them off too. -->
+    <CETCompat>false</CETCompat>
     <!-- Field-based [ObservableProperty] is used on purpose; the partial-property suggestions are noise here. -->
     <NoWarn>$(NoWarn);MVVMTK0042;MVVMTK0045</NoWarn>
   </PropertyGroup>

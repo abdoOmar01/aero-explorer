@@ -55,14 +55,22 @@ dotnet run --project src/AeroExplorer -- "C:\Users" --view icons
 dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each folder opens in its own tab
 ```
 
+`--view` takes `details`, `list`, `small`, `medium`, `large` (or `icons`) and `extralarge`.
+
 ## Features
 
 - **Aero folder icons** drawn by the app: glossy golden folders with a glass front, plus emblems for
   Desktop, Downloads, Documents, Pictures, Music and Videos. Windows' own icons are left untouched.
 - **Tabs** in the title bar. Middle-click a folder (or use "Open in new tab") to open it in a background tab;
-  middle-click a tab to close it. Open tabs are restored next time.
-- **Undo** (Ctrl+Z) for renames, moves, copies, new items and files sent to the Recycle Bin. Undoing a copy
-  sends the copies to the Recycle Bin. Replaced files, permanent deletes and commands from the Windows menu
+  middle-click a tab to close it. Drag tabs to reorder them, or right-click one to duplicate it, close the
+  others or those to its right, or reopen a closed one. Open tabs are restored next time.
+- **Six views**: Details, List, Small, Medium, Large and Extra large icons, from the View button or the
+  right-click menu. Ctrl+mouse wheel steps through them, keeping your selection and your place in the folder.
+- **ZIP files**: "Compress to ZIP" and "Extract here" in the right-click menu, with progress and Cancel.
+  Nothing that exists is ever replaced, a cancelled job leaves nothing behind, and files from a downloaded ZIP
+  keep Windows' "from the internet" mark. Password-protected ZIPs and other archive types need another program.
+- **Undo** (Ctrl+Z) for renames, moves, copies, new items, ZIP files made or extracted, and files sent to the
+  Recycle Bin. Undoing a copy or a ZIP sends what it made to the Recycle Bin. Replaced files, permanent deletes and commands from the Windows menu
   can't be undone here.
 - **New files** from the toolbar or the right-click menu: text documents and the types Windows' own New menu
   offers.
@@ -79,7 +87,7 @@ dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each fold
   hold Ctrl to add to the selection. The list scrolls when you reach the edge.
 - **Search in subfolders**: typing in the search box filters the folder at once, then also searches every
   subfolder below it. Matches from subfolders show their folder (a Folder column in Details, the full path
-  as a tooltip in Large icons), and "Open file location" jumps to them. `*` and `?` work as wildcards
+  as a tooltip in the other views), and "Open file location" jumps to them. `*` and `?` work as wildcards
   (`*.txt`, `report?.pdf`). Esc clears the search.
 - **Type to select**: type the start of a name in the file list or the navigation tree to jump to it;
   type the same letter again to step through the names starting with it.
@@ -128,6 +136,9 @@ Settings (window size, open tabs, views, pinned folders, hidden items, glass) ar
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close tab / reopen closed tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+1 to Ctrl+8, Ctrl+9 | Go to tab 1 to 8, last tab |
+| Ctrl+Shift+1 to Ctrl+Shift+6 | Extra large, Large, Medium, Small icons, List, Details |
+| Ctrl+mouse wheel | Next larger or smaller view |
+| Esc while dragging a tab | Put it back |
 
 ## Project layout
 
@@ -140,9 +151,9 @@ src/AeroExplorer/
                  drag & drop, type-to-select, glass
   ViewModels/    MainViewModel (tabs, tree, settings), TabViewModel (navigation, listing, file ops),
                  item and tree-node view models
-  Services/      Shell icons/thumbnails, folder icons, file operations, search, drop rules,
+  Services/      Shell icons/thumbnails, folder icons, file operations, ZIP files, search, drop rules,
                  the Windows context menu, clipboard, settings
-  Controls/      VirtualizingWrapPanel (Large icons), TabStripPanel (tab sizing)
+  Controls/      VirtualizingWrapPanel (icon views and List), TabStripPanel (tab sizing)
   Interop/       P/Invoke and COM declarations
 ```
 

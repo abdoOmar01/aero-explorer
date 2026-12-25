@@ -25,9 +25,10 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <views:AeroBackdrop x:Name="Backdrop" Grid.RowSpan="5"/>
+        <views:AeroBackdrop x:Name="Backdrop" Grid.RowSpan="6"/>
 
         <!-- ===== Title bar: app icon, tabs, caption buttons ===== -->
         <DockPanel Grid.Row="0">
@@ -91,20 +92,12 @@
         <ContentControl Grid.Row="2" Margin="10,0,10,8" Style="{StaticResource GlossBar}" DataContext="{Binding SelectedTab}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource ToolToggleButton}" ToolTip="Details"
-                                 IsChecked="{Binding ViewMode, Converter={StaticResource EnumToBool}, ConverterParameter=Details}">
+                    <Button Style="{StaticResource ToolButton}" Click="OnViewClick" ToolTip="View (Ctrl+mouse wheel)">
                         <StackPanel Orientation="Horizontal">
-                            <Image Source="{StaticResource IconDetails}" Width="16" Height="16"/>
-                            <TextBlock Text="Details" Margin="5,0,0,0"/>
+                            <Image Source="{Binding ViewMode, Converter={StaticResource ViewIcon}}" Width="16" Height="16"/>
+                            <TextBlock Text="View ▾" Margin="5,0,0,0"/>
                         </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource ToolToggleButton}" ToolTip="Large icons" Margin="2,0,0,0"
-                                 IsChecked="{Binding ViewMode, Converter={StaticResource EnumToBool}, ConverterParameter=LargeIcons}">
-                        <StackPanel Orientation="Horizontal">
-                            <Image Source="{StaticResource IconLargeIcons}" Width="16" Height="16"/>
-                            <TextBlock Text="Large icons" Margin="5,0,0,0"/>
-                        </StackPanel>
-                    </RadioButton>
+                    </Button>
                     <Rectangle Style="{StaticResource ToolSeparator}"/>
                     <ToggleButton Style="{StaticResource ToolToggleButton}" ToolTip="Show hidden files and folders"
                                   IsChecked="{Binding DataContext.ShowHidden, RelativeSource={RelativeSource AncestorType=Window}}">
@@ -272,8 +265,20 @@
             </ContentControl>
         </Grid>
 
+        <!-- ===== ZIP job, while one is running ===== -->
+        <ContentControl Grid.Row="4" Margin="10,8,10,0" Style="{StaticResource GlossBar}" Padding="12,4"
+                        Visibility="{Binding ZipText, Converter={StaticResource NullToVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding CancelZipCommand}" Content="Cancel" Margin="8,0,0,0"/>
+                <ProgressBar DockPanel.Dock="Right" Style="{StaticResource AeroProgressBar}" Width="220" Height="10" Maximum="1"
+                             Background="#40FFFFFF" BorderBrush="{StaticResource SubtleTextBrush}" BorderThickness="1"
+                             Value="{Binding ZipProgress, Mode=OneWay}" AutomationProperties.Name="{Binding ZipText}"/>
+                <TextBlock Text="{Binding ZipText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            </DockPanel>
+        </ContentControl>
+
         <!-- ===== Status bar ===== -->
-        <ContentControl Grid.Row="4" Margin="10,8,10,10" Style="{StaticResource GlossBar}" Padding="12,4" DataContext="{Binding SelectedTab}">
+        <ContentControl Grid.Row="5" Margin="10,8,10,10" Style="{StaticResource GlossBar}" Padding="12,4" DataContext="{Binding SelectedTab}">
             <DockPanel>
                 <TextBlock Text="{Binding ItemCountText}"/>
                 <TextBlock Text="{Binding SelectionText}" Margin="24,0,0,0" Foreground="{StaticResource SubtleTextBrush}"/>

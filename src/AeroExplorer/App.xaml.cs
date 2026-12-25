@@ -8,7 +8,7 @@ namespace AeroExplorer;
 public partial class App : Application
 {
     /// <summary>
-    /// Usage: AeroExplorer.exe [folder ...] [--view details|icons]   (each folder opens in its own tab;
+    /// Usage: AeroExplorer.exe [folder ...] [--view details|list|small|medium|large|extralarge]   (each folder opens in its own tab;
     /// a file opens its folder with the file selected)
     /// </summary>
     protected override void OnStartup(StartupEventArgs e)
@@ -33,9 +33,7 @@ public partial class App : Application
             string arg = e.Args[i];
             if (arg.Equals("--view", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
             {
-                view = e.Args[++i].StartsWith("icon", StringComparison.OrdinalIgnoreCase) || e.Args[i].StartsWith("large", StringComparison.OrdinalIgnoreCase)
-                    ? ViewMode.LargeIcons
-                    : ViewMode.Details;
+                view = ViewModes.Parse(e.Args[++i]);
             }
             else if (!arg.StartsWith("--"))
             {
