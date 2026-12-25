@@ -239,19 +239,38 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- Hidden items: eye -->
+    <!-- Hidden items shown: open eye -->
     <DrawingImage x:Key="IconHidden">
         <DrawingImage.Drawing>
             <DrawingGroup>
                 <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
-                <GeometryDrawing Brush="White" Geometry="M0.8,8 C3.5,3.2 12.5,3.2 15.2,8 C12.5,12.8 3.5,12.8 0.8,8 Z">
-                    <GeometryDrawing.Pen><Pen Brush="#3D6E99" Thickness="1"/></GeometryDrawing.Pen>
+                <GeometryDrawing Brush="White" Geometry="M0.8,8 C3.6,3 12.4,3 15.2,8 C12.4,13 3.6,13 0.8,8 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#3D7FB5" Thickness="1.2" LineJoin="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="{StaticResource IconBlueBrush}">
-                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="2.8" RadiusY="2.8"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="3.2" RadiusY="3.2"/></GeometryDrawing.Geometry>
                 </GeometryDrawing>
                 <GeometryDrawing Brush="#0D2A44">
-                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="1.2" RadiusY="1.2"/></GeometryDrawing.Geometry>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="8,8" RadiusX="1.4" RadiusY="1.4"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="9.2,6.7" RadiusX="0.8" RadiusY="0.8"/></GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Hidden items not shown: closed eye -->
+    <DrawingImage x:Key="IconHiddenOff">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="{StaticResource IconBounds16}"/>
+                <!-- The lowered lid, then its lashes -->
+                <GeometryDrawing Geometry="M1,6.4 C4,10.8 12,10.8 15,6.4">
+                    <GeometryDrawing.Pen><Pen Brush="#6F93B3" Thickness="1.5" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M3.2,8.7 L1.9,10.8 M6.3,9.8 L5.7,12.2 M9.7,9.8 L10.3,12.2 M12.8,8.7 L14.1,10.8">
+                    <GeometryDrawing.Pen><Pen Brush="#6F93B3" Thickness="1.3" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>
         </DrawingImage.Drawing>
@@ -553,27 +572,18 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- Decorative bubble (100x100) -->
+    <!-- Decorative soap bubble (100x100) -->
     <DrawingImage x:Key="BubbleImage">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Brush="{StaticResource BubbleRimBrush}">
-                    <GeometryDrawing.Geometry><EllipseGeometry Center="50,50" RadiusX="50" RadiusY="50"/></GeometryDrawing.Geometry>
+                <GeometryDrawing Brush="{StaticResource BubbleFilmBrush}">
+                    <GeometryDrawing.Pen><Pen Brush="{StaticResource BubbleRimBrush}" Thickness="2.6"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="50,50" RadiusX="48" RadiusY="48"/></GeometryDrawing.Geometry>
                 </GeometryDrawing>
-                <GeometryDrawing Brush="{StaticResource BubbleShineBrush}">
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="36,27" RadiusX="21" RadiusY="11">
-                            <EllipseGeometry.Transform><RotateTransform Angle="-35" CenterX="36" CenterY="27"/></EllipseGeometry.Transform>
-                        </EllipseGeometry>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-                <GeometryDrawing Brush="#40FFFFFF">
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="66,78" RadiusX="11" RadiusY="5">
-                            <EllipseGeometry.Transform><RotateTransform Angle="-35" CenterX="66" CenterY="78"/></EllipseGeometry.Transform>
-                        </EllipseGeometry>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
+                <!-- A window's light, bent along the top left -->
+                <GeometryDrawing Brush="{StaticResource BubbleShineBrush}" Geometry="M13,44 C14,27 27,14 44,13 C47,13 47,18 44,19 C31,21 21,31 19,44 C18,47 13,47 13,44 Z"/>
+                <!-- ...and its fainter reflection opposite -->
+                <GeometryDrawing Brush="#80FFFFFF" Geometry="M86,62 C82,74 74,82 62,86 C60,87 59,84 61,83 C71,79 79,71 83,61 C84,59 87,60 86,62 Z"/>
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>

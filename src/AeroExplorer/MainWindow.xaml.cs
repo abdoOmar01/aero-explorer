@@ -314,6 +314,9 @@ public partial class MainWindow : Window
                 SearchBox.Focus();
                 SearchBox.SelectAll();
                 break;
+            case Key.H when mods == ModifierKeys.Control:
+                _vm.ShowHidden = !_vm.ShowHidden;
+                break;
             case Key.N when mods == (ModifierKeys.Control | ModifierKeys.Shift):
                 Run(Tab?.NewFolderCommand);
                 break;

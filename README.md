@@ -139,6 +139,7 @@ Settings (window size, open tabs, views, pinned folders, hidden items, night sky
 | Ctrl+Z | Undo |
 | F2 | Rename |
 | Ctrl+Shift+N | New folder |
+| Ctrl+H | Show or stop showing hidden items (also the eye button) |
 | Shift+F10, Menu key | Context menu |
 | Alt+Enter | Properties |
 | Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close tab / reopen closed tab |

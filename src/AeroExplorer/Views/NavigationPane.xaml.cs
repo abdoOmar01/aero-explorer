@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using AeroExplorer.Controls;
 using AeroExplorer.Services;
 using AeroExplorer.ViewModels;
 
@@ -22,6 +23,12 @@ public partial class NavigationPane : UserControl
             if (_dropNode != null) _dropNode.IsExpanded = true;
         };
     }
+
+    private void OnTreeScrollChanged(object sender, ScrollChangedEventArgs e) =>
+        Fade.SetShown(Bubbles, HasRoom(e.ViewportHeight, e.ExtentHeight, Bubbles.Height + Bubbles.Margin.Bottom));
+
+    /// <summary>Whether something of this height fits below the last folder, so it's never behind a name.</summary>
+    internal static bool HasRoom(double viewport, double content, double needed) => viewport - content >= needed;
 
     private MainViewModel? Vm => DataContext as MainViewModel;
 

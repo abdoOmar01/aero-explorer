@@ -116,7 +116,9 @@ public static class ContextMenuBuilder
         }
 
         menu.Items.Add(new Separator());
-        menu.Items.Add(Choice("Show _hidden items", "IconHidden", tab.Main.ShowHidden, () => tab.Main.ShowHidden = !tab.Main.ShowHidden));
+        var hidden = Choice("Show _hidden items", "IconHidden", tab.Main.ShowHidden, () => tab.Main.ShowHidden = !tab.Main.ShowHidden);
+        hidden.InputGestureText = "Ctrl+H";
+        menu.Items.Add(hidden);
 
         if (!tab.IsThisPc)
         {
