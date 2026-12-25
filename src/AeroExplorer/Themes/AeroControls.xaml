@@ -1148,6 +1148,32 @@
         <Setter Property="Padding" Value="10,6,4,6"/>
     </Style>
 
+    <!-- How full a drive is, as in Windows 7 -->
+    <Style x:Key="DriveBar" TargetType="ProgressBar">
+        <Setter Property="Height" Value="13"/>
+        <Setter Property="Maximum" Value="1"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Foreground" Value="{DynamicResource DriveBarBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Border CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource DriveBarBorderBrush}" Background="{DynamicResource DriveBarTrackBrush}">
+                        <Grid x:Name="PART_Track">
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2" Background="{TemplateBinding Foreground}"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <!-- Nearly full drives turn red, like in Explorer. -->
+            <DataTrigger Binding="{Binding IsNearlyFull}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource DriveBarFullBrush}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="AeroProgressBar" TargetType="ProgressBar">
         <Setter Property="Height" Value="3"/>
         <Setter Property="Foreground" Value="{DynamicResource AquaBrush}"/>

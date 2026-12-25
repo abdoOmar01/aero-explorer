@@ -286,7 +286,7 @@ public partial class TabViewModel : ObservableObject
         _applyingView = true;
         SortColumn = sort.Column;
         SortAscending = sort.Ascending;
-        if (!KeepView) ViewMode = remembered?.View ?? _main.DefaultViewMode;
+        if (!KeepView) ViewMode = remembered?.View ?? (IsThisPc ? ViewMode.LargeIcons : _main.DefaultViewMode);
         KeepView = false;
         _applyingView = false;
         _allItems = loaded;
@@ -316,7 +316,7 @@ public partial class TabViewModel : ObservableObject
     {
         foreach (var item in _allItems) item.OnTileSizeChanged();
         if (_applyingView || CurrentPath.Length == 0) return;
-        _main.DefaultViewMode = value;
+        if (!IsThisPc) _main.DefaultViewMode = value; // drives have a look of their own
         RememberView();
     }
 

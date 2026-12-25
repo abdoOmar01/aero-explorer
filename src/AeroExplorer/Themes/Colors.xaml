@@ -363,6 +363,25 @@
         <GradientStop Color="#D9342B" Offset="0.55"/>
         <GradientStop Color="#A61E18" Offset="1"/>
     </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DriveBarBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#A9E6FB" Offset="0"/>
+        <GradientStop Color="#55C1EC" Offset="0.48"/>
+        <GradientStop Color="#1F9BD8" Offset="0.5"/>
+        <GradientStop Color="#45C3EF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DriveBarFullBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFB9AE" Offset="0"/>
+        <GradientStop Color="#F0705F" Offset="0.48"/>
+        <GradientStop Color="#D43A2A" Offset="0.5"/>
+        <GradientStop Color="#EE6B58" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DriveBarTrackBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E3EAF0" Offset="0"/>
+        <GradientStop Color="#F1F5F8" Offset="0.48"/>
+        <GradientStop Color="#E6EDF2" Offset="0.5"/>
+        <GradientStop Color="#F6F9FB" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="DriveBarBorderBrush" Color="#9DB4C6"/>
     <SolidColorBrush x:Key="RingFreeBorderBrush" Color="#A0B8CC"/>
     <SolidColorBrush x:Key="RingShadowBrush" Color="#40124E80"/>
     <SolidColorBrush x:Key="RingRimBrush" Color="#905E8FB5"/>

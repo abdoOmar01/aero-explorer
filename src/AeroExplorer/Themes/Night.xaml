@@ -309,6 +309,13 @@
         <GradientStop Color="#24507C" Offset="0"/>
         <GradientStop Color="#183A5C" Offset="1"/>
     </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DriveBarTrackBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0A1829" Offset="0"/>
+        <GradientStop Color="#122640" Offset="0.48"/>
+        <GradientStop Color="#0D1F35" Offset="0.5"/>
+        <GradientStop Color="#17304E" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="DriveBarBorderBrush" Color="#5C7F9E"/>
     <LinearGradientBrush x:Key="RingFreeBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#38536F" Offset="0"/>
         <GradientStop Color="#22384F" Offset="1"/>

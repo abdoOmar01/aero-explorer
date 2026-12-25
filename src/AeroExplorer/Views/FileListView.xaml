@@ -84,6 +84,23 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- Drives on This PC: how full they are, below the name -->
+        <DataTemplate x:Key="DriveTemplate">
+            <DockPanel VerticalAlignment="Center">
+                <Grid Width="{DynamicResource TileImageWidth}" Height="{DynamicResource TileImageHeight}" Margin="3,0,10,0">
+                    <Image Source="{Binding Icon}" Width="32" Height="32"
+                           Visibility="{Binding HasThumbnail, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                    <Image Source="{Binding Thumbnail}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                    <ProgressBar Style="{StaticResource DriveBar}" Value="{Binding UsedFraction, Mode=OneWay, TargetNullValue=0}" Margin="0,4,0,3"
+                                 AutomationProperties.Name="Space used" Visibility="{Binding HasUsage, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding DriveText}" Foreground="{DynamicResource SubtleTextBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
         <!-- List and Small icons: the name beside a small icon -->
         <DataTemplate x:Key="CompactTemplate">
             <DockPanel>

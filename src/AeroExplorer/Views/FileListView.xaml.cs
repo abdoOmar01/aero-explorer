@@ -54,12 +54,13 @@ public partial class FileListView : UserControl
     /// </summary>
     private void ApplyView()
     {
-        var view = ViewModes.Info(_vm?.ViewMode ?? ViewMode.Details);
+        var mode = _vm?.ViewMode ?? ViewMode.Details;
+        var view = _vm is { IsThisPc: true } ? ViewModes.ForDrives(mode) : ViewModes.Info(mode);
         if (view != View && view.Mode != ViewMode.Details)
         {
             Resources["TileImageWidth"] = view.ImageWidth;
             Resources["TileImageHeight"] = view.ImageHeight;
-            IconsList.ItemTemplate = (DataTemplate)Resources[view.IsCompact ? "CompactTemplate" : "TileTemplate"];
+            IconsList.ItemTemplate = (DataTemplate)Resources[view.IsCompact ? "CompactTemplate" : view.IsDriveTile ? "DriveTemplate" : "TileTemplate"];
             IconsList.ItemContainerStyle = (Style)Resources[view.IsCompact ? "CompactItem" : "TileItem"];
             ScrollViewer.SetHorizontalScrollBarVisibility(IconsList, view.FillsColumns ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
             ScrollViewer.SetVerticalScrollBarVisibility(IconsList, view.FillsColumns ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
@@ -188,6 +189,9 @@ public partial class FileListView : UserControl
                     if (place != null) ScrollTo(place, atTop);
                     PushSelectionToViewModel();
                 });
+                break;
+            case nameof(TabViewModel.IsThisPc):
+                ApplyView();
                 break;
             case nameof(TabViewModel.SortColumn):
             case nameof(TabViewModel.SortAscending):

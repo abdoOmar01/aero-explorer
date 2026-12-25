@@ -19,11 +19,15 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
     [ObservableProperty] private string name = "";
     [ObservableProperty] private string fullPath = "";
     [ObservableProperty] private ImageSource? icon;
-    [ObservableProperty] private string typeName = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DriveText))] private string typeName = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SizeText))] private long size;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ModifiedText))] private DateTime modified;
     [ObservableProperty] private bool isEditing;
     [ObservableProperty] private bool isDropTarget;
+
+    /// <summary>For drives: how much is in use, 0 to 1, or null if that isn't known.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUsage)), NotifyPropertyChangedFor(nameof(IsNearlyFull))]
+    private double? usedFraction;
 
     /// <summary>For search results: the folder they're in, relative to the searched folder.</summary>
     [ObservableProperty] private string folderText = "";
@@ -48,6 +52,11 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
 
     // Formatted when a row is shown, not for every file of a large folder.
     public string SizeText => _sizeDisplay ?? (IsDirectory ? "" : Formatting.SizeInKb(Size));
+    public bool HasUsage => UsedFraction != null;
+    public bool IsNearlyFull => UsedFraction >= FileSystemService.NearlyFull;
+
+    /// <summary>The line below a drive's bar: its free space, or what it is if that isn't known.</summary>
+    public string DriveText => SizeText.Length > 0 ? SizeText : TypeName;
     public string ModifiedText => Modified == default ? "" : Modified.ToString("g");
 
     /// <summary>Hidden and cut items are drawn faded, like in Explorer.</summary>
@@ -152,11 +161,13 @@ public partial class FileItemViewModel : ObservableObject, IFileRow, IVirtualize
         TypeName = entry.TypeName;
         Size = entry.Size;
         Modified = entry.Modified;
+        UsedFraction = entry.UsedFraction;
         IsHidden = (entry.Attributes & FileAttributes.Hidden) != 0;
         if (_sizeDisplay != entry.SizeDisplay)
         {
             _sizeDisplay = entry.SizeDisplay;
             OnPropertyChanged(nameof(SizeText));
+            OnPropertyChanged(nameof(DriveText));
         }
     }
 

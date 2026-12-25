@@ -181,8 +181,8 @@ public partial class PropertiesWindow : Window
             UsedText.Text = ExactSize(used);
             FreeText.Text = ExactSize(free);
             DrivePanel.Visibility = Visibility.Visible;
-            double fraction = total > 0 ? (double)used / total : 0;
-            if (fraction >= 0.9) UsedSwatch.SetResourceReference(Border.BackgroundProperty, "RingFullBrush");
+            double fraction = FileSystemService.UsedFraction(total, free) ?? 0;
+            if (fraction >= FileSystemService.NearlyFull) UsedSwatch.SetResourceReference(Border.BackgroundProperty, "RingFullBrush");
             DrawRing(fraction);
         }
         catch (IOException ex)
@@ -378,7 +378,7 @@ public partial class PropertiesWindow : Window
         }, "RingShadowBrush");
         Add(new Ellipse { StrokeThickness = thickness, Margin = new Thickness(thickness / 2) }, "RingFreeBrush");
         if (usedFraction > 0)
-            Add(Arc(size, thickness, Math.Min(usedFraction, 0.9999)), usedFraction >= 0.9 ? "RingFullBrush" : "RingUsedBrush");
+            Add(Arc(size, thickness, Math.Min(usedFraction, 0.9999)), usedFraction >= FileSystemService.NearlyFull ? "RingFullBrush" : "RingUsedBrush");
 
         // Rims and a glossy highlight over the top half.
         Add(new Ellipse { StrokeThickness = 1 }, "RingRimBrush");
