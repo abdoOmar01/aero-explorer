@@ -40,7 +40,7 @@
     <SolidColorBrush x:Key="SwooshLineSoftBrush" Color="#246FD8E8"/>
     <SolidColorBrush x:Key="SwooshLineFaintBrush" Color="#1A7FA8FF"/>
     <sys:Double x:Key="StarsOpacity">1</sys:Double>
-    <sys:Double x:Key="BubblesOpacity">0.45</sys:Double>
+    <sys:Double x:Key="BubblesOpacity">0.7</sys:Double>
 
     <!-- ===== Glass panels and bars ===== -->
     <LinearGradientBrush x:Key="GlassPanelBrush" StartPoint="0,0" EndPoint="0,1">

@@ -553,27 +553,18 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <!-- Decorative bubble (100x100) -->
+    <!-- Decorative soap bubble (100x100) -->
     <DrawingImage x:Key="BubbleImage">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Brush="{StaticResource BubbleRimBrush}">
-                    <GeometryDrawing.Geometry><EllipseGeometry Center="50,50" RadiusX="50" RadiusY="50"/></GeometryDrawing.Geometry>
+                <GeometryDrawing Brush="{StaticResource BubbleFilmBrush}">
+                    <GeometryDrawing.Pen><Pen Brush="{StaticResource BubbleRimBrush}" Thickness="2.6"/></GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry><EllipseGeometry Center="50,50" RadiusX="48" RadiusY="48"/></GeometryDrawing.Geometry>
                 </GeometryDrawing>
-                <GeometryDrawing Brush="{StaticResource BubbleShineBrush}">
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="36,27" RadiusX="21" RadiusY="11">
-                            <EllipseGeometry.Transform><RotateTransform Angle="-35" CenterX="36" CenterY="27"/></EllipseGeometry.Transform>
-                        </EllipseGeometry>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-                <GeometryDrawing Brush="#40FFFFFF">
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="66,78" RadiusX="11" RadiusY="5">
-                            <EllipseGeometry.Transform><RotateTransform Angle="-35" CenterX="66" CenterY="78"/></EllipseGeometry.Transform>
-                        </EllipseGeometry>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
+                <!-- A window's light, bent along the top left -->
+                <GeometryDrawing Brush="{StaticResource BubbleShineBrush}" Geometry="M13,44 C14,27 27,14 44,13 C47,13 47,18 44,19 C31,21 21,31 19,44 C18,47 13,47 13,44 Z"/>
+                <!-- ...and its fainter reflection opposite -->
+                <GeometryDrawing Brush="#80FFFFFF" Geometry="M86,62 C82,74 74,82 62,86 C60,87 59,84 61,83 C71,79 79,71 83,61 C84,59 87,60 86,62 Z"/>
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>

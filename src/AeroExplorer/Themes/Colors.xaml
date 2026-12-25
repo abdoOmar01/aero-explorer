@@ -391,14 +391,24 @@
     </LinearGradientBrush>
 
     <!-- ===== Decorative bubbles ===== -->
-    <RadialGradientBrush x:Key="BubbleRimBrush">
-        <GradientStop Color="#00FFFFFF" Offset="0.5"/>
-        <GradientStop Color="#1AFFFFFF" Offset="0.78"/>
-        <GradientStop Color="#8CFFFFFF" Offset="0.96"/>
-        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    <!-- Soap film: thin colours that swim along the rim, and a tint that fades towards the clear middle. -->
+    <LinearGradientBrush x:Key="BubbleRimBrush" StartPoint="0.1,0" EndPoint="0.9,1">
+        <GradientStop Color="#F2FFFFFF" Offset="0"/>
+        <GradientStop Color="#D95CC4F2" Offset="0.3"/>
+        <GradientStop Color="#C0C9A2F0" Offset="0.55"/>
+        <GradientStop Color="#C8F7A8D2" Offset="0.72"/>
+        <GradientStop Color="#D0FFE59A" Offset="0.86"/>
+        <GradientStop Color="#E07FE3F0" Offset="1"/>
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="BubbleFilmBrush" GradientOrigin="0.46,0.44">
+        <GradientStop Color="#00FFFFFF" Offset="0.55"/>
+        <GradientStop Color="#2458C8F5" Offset="0.8"/>
+        <GradientStop Color="#40D08AE0" Offset="0.92"/>
+        <GradientStop Color="#5AFFD98A" Offset="1"/>
     </RadialGradientBrush>
-    <LinearGradientBrush x:Key="BubbleShineBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#D9FFFFFF" Offset="0"/>
-        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    <LinearGradientBrush x:Key="BubbleShineBrush" StartPoint="0,1" EndPoint="1,0">
+        <GradientStop Color="#40FFFFFF" Offset="0"/>
+        <GradientStop Color="#FFFFFFFF" Offset="0.5"/>
+        <GradientStop Color="#40FFFFFF" Offset="1"/>
     </LinearGradientBrush>
 </ResourceDictionary>

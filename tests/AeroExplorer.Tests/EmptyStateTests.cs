@@ -2,6 +2,18 @@ using AeroExplorer.ViewModels;
 
 namespace AeroExplorer.Tests;
 
+public class SidebarBubbleTests
+{
+    [Theory]
+    [InlineData(600, 300, true)]
+    [InlineData(446, 300, true)]
+    [InlineData(445, 300, false)]
+    [InlineData(300, 900, false)] // scrolls
+    [InlineData(0, 0, false)] // not laid out yet
+    public void OnlyShowWhereNoFolderIs(double viewport, double content, bool shown) =>
+        Assert.Equal(shown, Views.NavigationPane.HasRoom(viewport, content, 146));
+}
+
 public class EmptyStateTests
 {
     [Theory]
