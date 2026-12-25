@@ -28,7 +28,8 @@ public sealed record FileEntry(
     string TypeName,
     ImageSource? Icon,
     bool IsDrive = false,
-    string? SizeDisplay = null) : IFileRow;
+    string? SizeDisplay = null,
+    double? UsedFraction = null) : IFileRow;
 
 public static class FileSystemService
 {
@@ -108,12 +109,15 @@ public static class FileSystemService
     {
         long total = 0;
         string? sizeText = null;
+        double? used = null;
         try
         {
             if (drive.IsReady)
             {
                 total = drive.TotalSize;
-                sizeText = $"{Formatting.HumanSize(drive.AvailableFreeSpace)} free of {Formatting.HumanSize(total)}";
+                long free = drive.AvailableFreeSpace;
+                used = UsedFraction(total, free);
+                sizeText = $"{Formatting.HumanSize(free)} free of {Formatting.HumanSize(total)}";
             }
         }
         catch
@@ -121,10 +125,17 @@ public static class FileSystemService
             // Disconnected network drives and empty card readers throw; list them anyway.
         }
         return DriveEntry(drive, ShellIconService.RefreshDisplayName(drive.Name) ?? drive.Name, total, sizeText,
-            ShellIconService.GetIconForPath(drive.Name));
+            ShellIconService.GetIconForPath(drive.Name), used);
     }
 
-    private static FileEntry DriveEntry(DriveInfo drive, string name, long total, string? sizeText, ImageSource? icon)
+    /// <summary>How full a drive has to be to show in red.</summary>
+    public const double NearlyFull = 0.9;
+
+    /// <summary>The part of a drive that's in use, 0 to 1 (null if it has no size, like an empty card reader).</summary>
+    public static double? UsedFraction(long total, long free) => total > 0 ? Math.Clamp((double)(total - free) / total, 0, 1) : null;
+
+    private static FileEntry DriveEntry(DriveInfo drive, string name, long total, string? sizeText, ImageSource? icon,
+        double? used = null)
     {
         string type = drive.DriveType switch
         {
@@ -136,7 +147,7 @@ public static class FileSystemService
             _ => "Drive",
         };
         return new FileEntry(name, drive.Name, IsDirectory: true, total, default, FileAttributes.Directory, type,
-            icon ?? Locations.ThisPcIcon, IsDrive: true, SizeDisplay: sizeText);
+            icon ?? Locations.ThisPcIcon, IsDrive: true, SizeDisplay: sizeText, UsedFraction: used);
     }
 
     /// <summary>Subfolders for the tree and breadcrumb menus, in Explorer's natural order.</summary>

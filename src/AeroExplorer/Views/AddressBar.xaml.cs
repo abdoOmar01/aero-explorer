@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using AeroExplorer.Controls;
 using AeroExplorer.Services;
 using AeroExplorer.ViewModels;
 
@@ -13,13 +14,7 @@ namespace AeroExplorer.Views;
 /// </summary>
 public partial class AddressBar : UserControl
 {
-    private readonly System.Windows.Media.Brush _normalBorder;
-
-    public AddressBar()
-    {
-        InitializeComponent();
-        _normalBorder = Frame.BorderBrush;
-    }
+    public AddressBar() => InitializeComponent();
 
     private TabViewModel? Vm => DataContext as TabViewModel;
 
@@ -32,8 +27,8 @@ public partial class AddressBar : UserControl
         PathBox.Text = Vm.IsThisPc ? Locations.ThisPcName : Vm.CurrentPath;
         CrumbPanel.Visibility = Visibility.Hidden;
         PathBox.Visibility = Visibility.Visible;
-        Glow.Opacity = 1;
-        Frame.BorderBrush = (System.Windows.Media.Brush)FindResource("ButtonHoverBorderBrush");
+        Fade.SetShown(Glow, true);
+        Frame.SetResourceReference(Border.BorderBrushProperty, "ButtonHoverBorderBrush");
         PathBox.Focus();
         PathBox.SelectAll();
     }
@@ -42,8 +37,8 @@ public partial class AddressBar : UserControl
     {
         PathBox.Visibility = Visibility.Collapsed;
         CrumbPanel.Visibility = Visibility.Visible;
-        Glow.Opacity = 0;
-        Frame.BorderBrush = _normalBorder;
+        Fade.SetShown(Glow, false);
+        Frame.SetResourceReference(Border.BorderBrushProperty, "FieldBorderBrush");
     }
 
     private void OnBarMouseDown(object sender, MouseButtonEventArgs e)

@@ -64,7 +64,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="SizeCell">
-            <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" Foreground="{StaticResource SubtleTextBrush}"/>
+            <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" Foreground="{DynamicResource SubtleTextBrush}"/>
         </DataTemplate>
 
         <DataTemplate x:Key="TileTemplate">
@@ -82,6 +82,23 @@
                     <ContentControl Style="{StaticResource RenameHost}" Tag="{StaticResource RenameBoxWrapped}"/>
                 </Grid>
             </StackPanel>
+        </DataTemplate>
+
+        <!-- Drives on This PC: how full they are, below the name -->
+        <DataTemplate x:Key="DriveTemplate">
+            <DockPanel VerticalAlignment="Center">
+                <Grid Width="{DynamicResource TileImageWidth}" Height="{DynamicResource TileImageHeight}" Margin="3,0,10,0">
+                    <Image Source="{Binding Icon}" Width="32" Height="32"
+                           Visibility="{Binding HasThumbnail, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                    <Image Source="{Binding Thumbnail}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                    <ProgressBar Style="{StaticResource DriveBar}" Value="{Binding UsedFraction, Mode=OneWay, TargetNullValue=0}" Margin="0,4,0,3"
+                                 AutomationProperties.Name="Space used" Visibility="{Binding HasUsage, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding DriveText}" Foreground="{DynamicResource SubtleTextBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </DockPanel>
         </DataTemplate>
 
         <!-- List and Small icons: the name beside a small icon -->
@@ -132,14 +149,7 @@
 
         <!-- Rubber-band selection rectangle -->
         <Canvas x:Name="MarqueeLayer" IsHitTestVisible="False" ClipToBounds="True">
-            <Border x:Name="Marquee" Visibility="Collapsed" CornerRadius="2" BorderThickness="1" BorderBrush="#1E90FF">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#4D7FD4FF" Offset="0"/>
-                        <GradientStop Color="#3300A0E8" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-            </Border>
+            <Border x:Name="Marquee" Visibility="Collapsed" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource MarqueeBrush}"/>
         </Canvas>
     </Grid>
 </UserControl>

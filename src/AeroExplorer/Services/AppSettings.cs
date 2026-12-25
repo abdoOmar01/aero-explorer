@@ -18,6 +18,7 @@ public sealed class AppSettings
     public int SelectedTabIndex { get; set; }
     public ViewMode ViewMode { get; set; } = ViewMode.Details;
     public bool ShowHidden { get; set; }
+    public bool NightTheme { get; set; }
     public bool GlassEnabled { get; set; }
     public double GlassAmount { get; set; } = 0.5;
     public bool GlassBlur { get; set; }

@@ -40,6 +40,7 @@ public partial class MainWindow : Window
         {
             ShowHidden = settings.ShowHidden,
             DefaultViewMode = forcedView ?? settings.ViewMode,
+            NightTheme = settings.NightTheme,
             GlassEnabled = settings.GlassEnabled,
             GlassAmount = Math.Clamp(settings.GlassAmount, 0, 1),
             GlassBlur = settings.GlassBlur,
@@ -156,6 +157,10 @@ public partial class MainWindow : Window
     {
         switch (e.PropertyName)
         {
+            case nameof(MainViewModel.NightTheme):
+                NightTheme.Apply(_vm.NightTheme);
+                ApplyGlass(); // it fades copies of the theme's brushes
+                break;
             case nameof(MainViewModel.GlassEnabled) when GlassEffect.NeedsReopen(this, _vm.GlassEnabled) && FileOperationService.IsBusy:
                 // The operation's progress and question windows belong to this window.
                 _vm.ShowError("Glass can be switched once the current file operation has finished.");
@@ -394,6 +399,9 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Ready for the next search.</summary>
+    private void OnClearSearchClick(object sender, RoutedEventArgs e) => SearchBox.Focus();
+
     private TabViewModel? Tab => _vm.SelectedTab;
 
     private static void Run(ICommand? command)
@@ -571,6 +579,7 @@ public partial class MainWindow : Window
         _settings.PinnedFolders = _vm.Pins.Custom?.ToList();
         _settings.ColumnWidths = FileList.ColumnWidths;
         _settings.ShowHidden = _vm.ShowHidden;
+        _settings.NightTheme = _vm.NightTheme;
         _settings.GlassEnabled = _vm.GlassEnabled;
         _settings.GlassAmount = _vm.GlassAmount;
         _settings.GlassBlur = _vm.GlassBlur;

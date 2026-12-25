@@ -14,8 +14,9 @@ public enum ViewMode
 /// <param name="ImageWidth">Room for the picture in a tile.</param>
 /// <param name="ThumbnailSize">Size to load thumbnails at (0: just the small icon).</param>
 /// <param name="FillsColumns">Items run top to bottom and the list scrolls sideways.</param>
+/// <param name="IsDriveTile">The name goes beside the picture, with a bar of the space in use.</param>
 public sealed record ViewInfo(ViewMode Mode, string Label, string IconKey, double TileWidth, double TileHeight,
-    double ImageWidth = 0, double ImageHeight = 0, int ThumbnailSize = 0, bool FillsColumns = false)
+    double ImageWidth = 0, double ImageHeight = 0, int ThumbnailSize = 0, bool FillsColumns = false, bool IsDriveTile = false)
 {
     /// <summary>The name goes beside a small icon instead of below a picture.</summary>
     public bool IsCompact => ThumbnailSize == 0;
@@ -35,6 +36,18 @@ public static class ViewModes
     ];
 
     public static ViewInfo Info(ViewMode mode) => All.FirstOrDefault(v => v.Mode == mode) ?? All[0];
+
+    /// <summary>The view on This PC: drives with a picture get wide tiles, with room for a bar of the space in use.</summary>
+    public static ViewInfo ForDrives(ViewMode mode) => mode switch
+    {
+        ViewMode.MediumIcons => DriveTile(mode, 230, 72, 32),
+        ViewMode.LargeIcons => DriveTile(mode, 280, 80, 48),
+        ViewMode.ExtraLargeIcons => DriveTile(mode, 360, 100, 72),
+        _ => Info(mode),
+    };
+
+    private static ViewInfo DriveTile(ViewMode mode, double width, double height, double image) =>
+        Info(mode) with { TileWidth = width, TileHeight = height, ImageWidth = image, ImageHeight = image, IsDriveTile = true };
 
     /// <summary>The next larger (or smaller) view, or the same one at the end.</summary>
     public static ViewMode Step(ViewMode mode, int by) =>

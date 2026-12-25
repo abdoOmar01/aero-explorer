@@ -67,7 +67,7 @@ public partial class TabViewModel : ObservableObject
     [ObservableProperty] private ImageSource? currentIcon;
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private bool isEmpty;
-    [ObservableProperty] private string emptyText = "";
+    [ObservableProperty] private EmptyState empty = EmptyState.For("", isSearching: false, isThisPc: false);
     [ObservableProperty] private string itemCountText = "";
     [ObservableProperty] private string selectionText = "";
     [ObservableProperty] private ViewMode viewMode = ViewMode.Details;
@@ -286,7 +286,7 @@ public partial class TabViewModel : ObservableObject
         _applyingView = true;
         SortColumn = sort.Column;
         SortAscending = sort.Ascending;
-        if (!KeepView) ViewMode = remembered?.View ?? _main.DefaultViewMode;
+        if (!KeepView) ViewMode = remembered?.View ?? (IsThisPc ? ViewMode.LargeIcons : _main.DefaultViewMode);
         KeepView = false;
         _applyingView = false;
         _allItems = loaded;
@@ -316,7 +316,7 @@ public partial class TabViewModel : ObservableObject
     {
         foreach (var item in _allItems) item.OnTileSizeChanged();
         if (_applyingView || CurrentPath.Length == 0) return;
-        _main.DefaultViewMode = value;
+        if (!IsThisPc) _main.DefaultViewMode = value; // drives have a look of their own
         RememberView();
     }
 
@@ -453,6 +453,9 @@ public partial class TabViewModel : ObservableObject
         UpdateSearchStatus();
         ApplyView(incremental: false, keepSelection: true);
     }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = "";
 
     // ---- Searching subfolders ----------------------------------------------------------------
 
@@ -663,9 +666,7 @@ public partial class TabViewModel : ObservableObject
     {
         int count = Items.Count;
         IsEmpty = count == 0;
-        EmptyText = IsSearching ? "Searching…"
-            : SearchText.Trim().Length > 0 ? "No items match your search."
-            : "This folder is empty.";
+        Empty = EmptyState.For(SearchText, IsSearching, IsThisPc);
         ItemCountText = count == 1 ? "1 item" : $"{count:N0} items";
     }
 

@@ -19,11 +19,11 @@ public sealed class BoolToVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>null or empty string → Collapsed.</summary>
+/// <summary>null or empty string → Collapsed. Pass ConverterParameter="Invert" for the opposite.</summary>
 public sealed class NullToVisibilityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value == null || value is string { Length: 0 } ? Visibility.Collapsed : Visibility.Visible;
+        (value == null || value is string { Length: 0 }) == (parameter is "Invert") ? Visibility.Visible : Visibility.Collapsed;
 
     public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
