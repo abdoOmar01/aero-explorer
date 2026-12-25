@@ -26,6 +26,7 @@ public static class FileSearchService
         string rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         var skip = showHidden ? (FileAttributes)0 : FileAttributes.Hidden | FileAttributes.System;
 
+        var matcher = new NameMatcher(query);
         var options = new EnumerationOptions
         {
             RecurseSubdirectories = true,
@@ -42,12 +43,12 @@ public static class FileSearchService
             ShouldIncludePredicate = (ref FileSystemEntry entry) =>
             {
                 ct.ThrowIfCancellationRequested();
-                return entry.FileName.Contains(query, StringComparison.CurrentCultureIgnoreCase) &&
+                return !FileSystemService.IsProtected(entry.Attributes) && matcher.IsMatch(entry.FileName) &&
                        !IsRoot(entry.Directory, rootFull);
             },
             // Junctions and symbolic links can loop back on themselves; don't follow them.
             ShouldRecursePredicate = (ref FileSystemEntry entry) =>
-                (entry.Attributes & FileAttributes.ReparsePoint) == 0,
+                (entry.Attributes & FileAttributes.ReparsePoint) == 0 && !FileSystemService.IsProtected(entry.Attributes),
         };
 
         var batch = new List<FileEntry>();

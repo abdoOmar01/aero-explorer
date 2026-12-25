@@ -20,6 +20,17 @@ public sealed class NavigationHistory
     public string? PeekBack() => _back.Count > 0 ? _back.Peek() : null;
     public string? PeekForward() => _forward.Count > 0 ? _forward.Peek() : null;
 
+    /// <summary>
+    /// Forgets the next Back (or Forward) entry because its folder is gone, along with any entries
+    /// that would then lead to the folder already being shown.
+    /// </summary>
+    public void DropNext(HistoryMode mode)
+    {
+        var stack = mode == HistoryMode.Back ? _back : _forward;
+        if (stack.Count > 0) stack.Pop();
+        while (stack.Count > 0 && Locations.Same(stack.Peek(), Current)) stack.Pop();
+    }
+
     public void Commit(string path, HistoryMode mode)
     {
         switch (mode)

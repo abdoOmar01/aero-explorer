@@ -98,9 +98,9 @@ public partial class AddressBar : UserControl
             FileDrop.Drop(Vm.Main, e, segment.Path);
     }
 
-    private void OnChevronClick(object sender, RoutedEventArgs e)
+    private async void OnChevronClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button || button.DataContext is not BreadcrumbSegment segment || Vm == null) return;
+        if (sender is not Button button || button.DataContext is not BreadcrumbSegment segment || Vm is not { } tab) return;
 
         var menu = new ContextMenu
         {
@@ -109,7 +109,18 @@ public partial class AddressBar : UserControl
             MaxHeight = 480,
         };
 
-        foreach (var (name, path, icon) in Vm.GetSubfolderMenuItems(segment.Path))
+        // Normally there at once; a slow drive shows "Loading…" instead of freezing the window.
+        var loading = tab.GetSubfolderMenuItemsAsync(segment.Path);
+        if (await Task.WhenAny(loading, Task.Delay(150)) != loading)
+        {
+            menu.Items.Add(new MenuItem { Header = new TextBlock { Text = "Loading…" }, IsEnabled = false });
+            menu.IsOpen = true;
+        }
+        var folders = await loading;
+        if (menu.Items.Count > 0 && !menu.IsOpen) return; // closed while it was loading
+        menu.Items.Clear();
+
+        foreach (var (name, path, icon) in folders)
         {
             var item = new MenuItem
             {
@@ -117,8 +128,7 @@ public partial class AddressBar : UserControl
                 Header = new TextBlock { Text = name },
                 Icon = new Image { Source = icon, Width = 16, Height = 16 },
             };
-            string target = path;
-            item.Click += (_, _) => _ = Vm.NavigateAsync(target);
+            item.Click += (_, _) => _ = tab.NavigateAsync(path);
             menu.Items.Add(item);
         }
 

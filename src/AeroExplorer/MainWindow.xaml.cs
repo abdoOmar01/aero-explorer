@@ -21,10 +21,22 @@ public partial class MainWindow : Window
     private readonly IReadOnlyList<string> _startPaths;
 
     private readonly bool _adoptedTabs;
+    private readonly bool _keepView;
+
+    /// <summary>Too narrow for the labels of the toolbar buttons.</summary>
+    public bool IsNarrow
+    {
+        get => (bool)GetValue(IsNarrowProperty);
+        set => SetValue(IsNarrowProperty, value);
+    }
+
+    public static readonly DependencyProperty IsNarrowProperty =
+        DependencyProperty.Register(nameof(IsNarrow), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
     private bool _openSettingsOnLoad;
 
     public MainWindow(AppSettings settings, IReadOnlyList<string> startPaths, ViewMode? forcedView)
-        : this(settings, startPaths, new MainViewModel
+        : this(settings, startPaths, new MainViewModel(settings)
         {
             ShowHidden = settings.ShowHidden,
             DefaultViewMode = forcedView ?? settings.ViewMode,
@@ -33,6 +45,7 @@ public partial class MainWindow : Window
             GlassBlur = settings.GlassBlur,
         }, adoptedTabs: false)
     {
+        _keepView = forcedView != null;
     }
 
     /// <summary>A window for an existing set of tabs (used when glass is switched on or off).</summary>
@@ -47,19 +60,38 @@ public partial class MainWindow : Window
 
         _vm.LastTabClosed += OnLastTabClosed;
         _vm.PropertyChanged += OnMainVmPropertyChanged;
+        _vm.SettingsChanged += OnSettingsChanged;
         Closed += OnWindowClosed;
         DataContext = _vm;
 
         RestorePlacement();
+        FileList.ColumnWidths = settings.ColumnWidths;
         Icon = RenderAppIcon();
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         StateChanged += (_, _) => UpdateMaximizedLayout();
-        SizeChanged += (_, _) => UpdateMaximizedLayout();
-        DpiChanged += (_, _) => UpdateMaximizedLayout();
+        SizeChanged += (_, _) =>
+        {
+            UpdateMaximizedLayout();
+            IsNarrow = ActualWidth < 1000;
+        };
+        _vm.Confirm = question =>
+            MessageBox.Show(this, question, "AeroExplorer", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+        DpiChanged += (_, _) =>
+        {
+            UpdateMaximizedLayout();
+            UpdateThumbnailSize();
+        };
         KeyDown += OnWindowKeyDown;
         PreviewKeyDown += OnWindowPreviewKeyDown;
+        PreviewMouseDown += OnWindowPreviewMouseDown;
+        Activated += OnActivated;
+        _deviceTimer.Tick += (_, _) =>
+        {
+            _deviceTimer.Stop();
+            _vm.OnDrivesChanged();
+        };
         TabStrip.PreviewMouseDown += OnTabStripMouseDown;
         TabStrip.AllowDrop = true;
         TabStrip.DragEnter += OnTabDragOver;
@@ -91,8 +123,9 @@ public partial class MainWindow : Window
         if (fromCommandLine) paths.AddRange(_startPaths);
         else if (_settings.TabPaths is { Count: > 0 } saved) paths.AddRange(saved);
         else paths.Add(_settings.LastPath);
-        await _vm.InitializeAsync(paths, fromCommandLine ? 0 : _settings.SelectedTabIndex);
+        await _vm.InitializeAsync(paths, fromCommandLine ? 0 : _settings.SelectedTabIndex, _keepView);
         FileList.FocusList();
+        _ = NewFileTemplates.LoadAsync(); // ready by the time the New menu is opened
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -101,11 +134,22 @@ public partial class MainWindow : Window
         _vm.OwnerHandle = hwnd;
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
 
+        _ejection = new DriveEjection(hwnd);
+        _ejection.Leaving += root => _vm.OnDriveLeaving(root, leaving: true);
+        _ejection.Stayed += root => _vm.OnDriveLeaving(root, leaving: false);
+        _vm.Watching += _ejection.Include;
+        foreach (var tab in _vm.Tabs) _ejection.Include(tab.CurrentPath);
+
         // Rounded corners on Windows 11 (ignored on Windows 10).
         int preference = NativeMethods.DWMWCP_ROUND;
         NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
         ApplyGlass();
+        UpdateThumbnailSize();
     }
+
+    /// <summary>Tiles show thumbnails 96 units wide.</summary>
+    private void UpdateThumbnailSize() =>
+        _vm.ThumbnailPixelSize = (int)Math.Clamp(Math.Ceiling(96 * VisualTreeHelper.GetDpi(this).DpiScaleX), 96, 256);
 
     private void ApplyGlass() => GlassEffect.Apply(this, Backdrop, _vm.GlassAmount, _vm.GlassBlur);
 
@@ -113,6 +157,11 @@ public partial class MainWindow : Window
     {
         switch (e.PropertyName)
         {
+            case nameof(MainViewModel.GlassEnabled) when GlassEffect.NeedsReopen(this, _vm.GlassEnabled) && FileOperationService.IsBusy:
+                // The operation's progress and question windows belong to this window.
+                _vm.ShowError("Glass can be switched once the current file operation has finished.");
+                Dispatcher.BeginInvoke(() => _vm.GlassEnabled = AllowsTransparency);
+                break;
             case nameof(MainViewModel.GlassEnabled) when GlassEffect.NeedsReopen(this, _vm.GlassEnabled):
                 // Let the switch finish its click before the window is replaced.
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, ReopenWindow);
@@ -148,6 +197,13 @@ public partial class MainWindow : Window
         // The tabs live on in the new window (or the app is exiting): let go of them.
         _vm.LastTabClosed -= OnLastTabClosed;
         _vm.PropertyChanged -= OnMainVmPropertyChanged;
+        _vm.SettingsChanged -= OnSettingsChanged;
+        _deviceTimer.Stop();
+        if (_ejection != null)
+        {
+            _vm.Watching -= _ejection.Include;
+            _ejection.Dispose();
+        }
         DataContext = null;
     }
 
@@ -157,6 +213,15 @@ public partial class MainWindow : Window
         // edges, which Windows does for framed windows), the same with and without glass.
         if (msg == NativeMethods.WM_GETMINMAXINFO)
             GlassEffect.FitMaximizedToWorkArea(hwnd, lParam);
+
+        if (msg == NativeMethods.WM_DEVICECHANGE) _ejection?.OnDeviceChange((int)wParam, lParam);
+
+        // Windows sends several of these for one drive, before the drive is quite ready.
+        if (msg == NativeMethods.WM_DEVICECHANGE && (int)wParam is NativeMethods.DBT_DEVICEARRIVAL or NativeMethods.DBT_DEVICEREMOVECOMPLETE)
+        {
+            _deviceTimer.Stop();
+            _deviceTimer.Start();
+        }
 
         // Owner-drawn submenus of the shell context menu (Send to, Open with...) need these messages.
         if (ShellContextMenuService.HandleWindowMessage(msg, wParam, lParam, out IntPtr result))
@@ -257,6 +322,9 @@ public partial class MainWindow : Window
             case Key.V when mods == ModifierKeys.Control && !typing:
                 Run(Tab?.PasteCommand);
                 break;
+            case Key.Z when mods == ModifierKeys.Control && !typing:
+                Run(_vm.UndoCommand);
+                break;
             case Key.Delete when !typing && mods == ModifierKeys.Shift:
                 Run(Tab?.DeletePermanentlyCommand);
                 break;
@@ -273,6 +341,35 @@ public partial class MainWindow : Window
                 e.Handled = false;
                 break;
         }
+    }
+
+    private readonly DispatcherTimer _deviceTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private DriveEjection? _ejection;
+    private long _treeRefreshedAt = Environment.TickCount64;
+
+    /// <summary>Coming back from another program: folders may have been added or removed there.</summary>
+    private void OnActivated(object? sender, EventArgs e)
+    {
+        if (Environment.TickCount64 - _treeRefreshedAt < 3000) return;
+        _treeRefreshedAt = Environment.TickCount64;
+        _ = _vm.RefreshTreeAsync(includeDrives: false);
+    }
+
+    /// <summary>The back and forward buttons on the side of the mouse.</summary>
+    private void OnWindowPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton is not (MouseButton.XButton1 or MouseButton.XButton2)) return;
+        Run(e.ChangedButton == MouseButton.XButton1 ? Tab?.GoBackCommand : Tab?.GoForwardCommand);
+        e.Handled = true;
+    }
+
+    private void OnNewFileClick(object sender, RoutedEventArgs e)
+    {
+        if (Tab is not { } tab) return;
+        var menu = ContextMenuBuilder.ForNew(tab);
+        menu.PlacementTarget = (UIElement)sender;
+        menu.Placement = PlacementMode.Bottom;
+        menu.IsOpen = true;
     }
 
     private void OnSearchKeyDown(object sender, KeyEventArgs e)
@@ -306,6 +403,11 @@ public partial class MainWindow : Window
         if (e.Key == Key.Tab && mods.HasFlag(ModifierKeys.Control))
         {
             Run(mods.HasFlag(ModifierKeys.Shift) ? _vm.PreviousTabCommand : _vm.NextTabCommand);
+            e.Handled = true;
+        }
+        else if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.T)
+        {
+            Run(_vm.ReopenTabCommand);
             e.Handled = true;
         }
         else if (mods == ModifierKeys.Control && e.Key is Key.T or Key.W or (>= Key.D1 and <= Key.D9))
@@ -404,8 +506,33 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (!_handedOver) SaveSettings();
+        if (_handedOver) return;
+        SaveSettings();
+        if (!FileOperationService.IsBusy) return;
+
+        // Closing now would stop a copy or move halfway, so wait for it.
+        e.Cancel = true;
+        _vm.ShowError("A file operation is still running. AeroExplorer will close when it finishes.");
+        if (_closeWhenIdle) return;
+        _closeWhenIdle = true;
+        FileOperationService.BecameIdle += CloseNow;
+        if (!FileOperationService.IsBusy) CloseNow(); // it finished in the meantime
     }
+
+    private bool _closeWhenIdle;
+
+    private void CloseNow()
+    {
+        FileOperationService.BecameIdle -= CloseNow;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_closeWhenIdle) return;
+            _closeWhenIdle = false;
+            Close();
+        });
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs e) => SaveSettings();
 
     private void SaveSettings()
     {
@@ -416,11 +543,14 @@ public partial class MainWindow : Window
         _settings.Height = bounds.Height;
         _settings.Maximized = WindowState == WindowState.Maximized;
         _settings.SidebarWidth = SidebarColumn.ActualWidth;
-        var tabPaths = _vm.Tabs.Select(t => t.CurrentPath).Where(p => !string.IsNullOrEmpty(p)).ToList();
+        var tabPaths = _vm.Tabs.Select(t => t.SavedPath).OfType<string>().ToList();
         _settings.TabPaths = tabPaths;
         _settings.SelectedTabIndex = Tab != null ? Math.Max(0, _vm.Tabs.IndexOf(Tab)) : 0;
-        _settings.LastPath = Tab?.CurrentPath is { Length: > 0 } current ? current : null;
-        _settings.ViewMode = Tab?.ViewMode ?? _vm.DefaultViewMode;
+        _settings.LastPath = Tab?.SavedPath;
+        _settings.ViewMode = _vm.DefaultViewMode;
+        _settings.FolderViews = _vm.FolderViews.ToList();
+        _settings.PinnedFolders = _vm.Pins.Custom?.ToList();
+        _settings.ColumnWidths = FileList.ColumnWidths;
         _settings.ShowHidden = _vm.ShowHidden;
         _settings.GlassEnabled = _vm.GlassEnabled;
         _settings.GlassAmount = _vm.GlassAmount;

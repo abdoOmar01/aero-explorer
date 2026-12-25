@@ -21,8 +21,15 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private double glassAmount = 0.5;
     [ObservableProperty] private bool glassBlur;
 
-    public MainViewModel()
+    public MainViewModel(AppSettings settings)
     {
+        FolderViews = new FolderViewStore(settings.FolderViews);
+        Pins = new PinnedFolders(settings.PinnedFolders, () => Locations.QuickAccessFolders().Select(f => f.Path));
+        Pins.Changed += () =>
+        {
+            _ = RefreshPinsAsync();
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
+        };
         _errorTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
         _errorTimer.Tick += (_, _) => DismissError();
     }
@@ -33,9 +40,23 @@ public partial class MainViewModel : ObservableObject
     /// <summary>View mode for tabs opened from scratch (the last one the user picked).</summary>
     public ViewMode DefaultViewMode { get; set; } = ViewMode.Details;
 
+    /// <summary>Asks the user a yes-or-no question (the window provides this).</summary>
+    public Func<string, bool> Confirm { get; set; } = _ => true;
+
+    public FolderViewStore FolderViews { get; }
+    public PinnedFolders Pins { get; }
+
+    /// <summary>Raised when something changed that is worth saving right away.</summary>
+    public event EventHandler? SettingsChanged;
+
     // Shared by all tabs: a few STA threads for shell icons and thumbnails.
     public StaWorkQueue IconQueue { get; } = new("IconLoader", 1);
     public StaWorkQueue ThumbnailQueue { get; } = new("ThumbnailLoader", 2);
+
+    public ThumbnailCache Thumbnails { get; } = new(capacity: 600);
+
+    /// <summary>Thumbnail size in real pixels, following the scaling of the screen the window is on.</summary>
+    public int ThumbnailPixelSize { get; set; } = 128;
 
     public ObservableCollection<TabViewModel> Tabs { get; } = [];
     public ObservableCollection<TreeNodeViewModel> TreeRoots { get; } = [];
@@ -45,32 +66,91 @@ public partial class MainViewModel : ObservableObject
 
     // ---- Startup -----------------------------------------------------------------------------
 
-    public async Task InitializeAsync(IReadOnlyList<string?> paths, int selectedIndex)
+    public async Task InitializeAsync(IReadOnlyList<string?> paths, int selectedIndex, bool keepView = false)
     {
         BuildTree();
         if (paths.Count == 0) paths = [null];
 
-        var opened = paths.Select(p => (Tab: AddTab(), Path: p)).ToList();
-        SelectedTab = opened[Math.Clamp(selectedIndex, 0, opened.Count - 1)].Tab;
-
-        // The visible tab first, so it shows up as fast as possible.
-        var visible = opened.First(o => o.Tab == SelectedTab);
-        await visible.Tab.OpenStartAsync(visible.Path);
-        foreach (var (tab, path) in opened.Where(o => o.Tab != SelectedTab))
-            await tab.OpenStartAsync(path);
+        // Only the visible tab loads now; the others load when they're first looked at.
+        foreach (var path in paths)
+        {
+            var tab = AddTab();
+            tab.KeepView = keepView;
+            tab.SetPending(Locations.FromPath(path) ?? path ?? Locations.ThisPc);
+        }
+        SelectedTab = Tabs[Math.Clamp(selectedIndex, 0, Tabs.Count - 1)];
+        await SelectedTab.EnsureLoadedAsync();
     }
+
+    private TreeNodeViewModel? _quickAccess;
+    private TreeNodeViewModel? _thisPc;
 
     private void BuildTree()
     {
-        var quickAccess = Locations.QuickAccessFolders()
-            .Where(f => Directory.Exists(f.Path))
-            .Select(f => new TreeNodeViewModel(
-                ShellIconService.GetDisplayName(f.Path) ?? f.Name, f.Path,
-                FolderIcons.Get(f.Path), () => ShowHidden));
-
         var quickIcon = Application.Current.TryFindResource("IconQuickAccess") as ImageSource;
-        TreeRoots.Add(new TreeNodeViewModel("Quick access", quickIcon, quickAccess) { IsExpanded = true });
-        TreeRoots.Add(new TreeNodeViewModel(Locations.ThisPcName, Locations.ThisPc, Locations.ThisPcIcon, () => ShowHidden) { IsExpanded = true });
+        _quickAccess = new TreeNodeViewModel("Quick access", quickIcon, []) { IsExpanded = true };
+        _thisPc = new TreeNodeViewModel(Locations.ThisPcName, Locations.ThisPc, Locations.ThisPcIcon, () => ShowHidden) { IsExpanded = true };
+        TreeRoots.Add(_quickAccess);
+        TreeRoots.Add(_thisPc);
+        var (binName, binIcon) = RecycleBin.Describe();
+        TreeRoots.Add(TreeNodeViewModel.ForRecycleBin(binName, binIcon));
+        _ = RefreshPinsAsync();
+    }
+
+    private int _pinsVersion;
+
+    /// <summary>Shows the pinned folders that exist right now (one on an unplugged drive comes back with it).</summary>
+    private async Task RefreshPinsAsync()
+    {
+        if (_quickAccess == null) return;
+        int version = ++_pinsVersion;
+        var paths = Pins.Paths;
+        var found = await Task.Run(() => paths.AsParallel().AsOrdered().Where(Directory.Exists)
+            .Select(p => (Name: ShellIconService.GetDisplayName(p) ?? Locations.DisplayNameOf(p), Path: p, Icon: TabViewModel.IconForLocation(p)))
+            .ToList());
+        if (version != _pinsVersion) return;
+
+        var known = _quickAccess.Children.ToDictionary(c => c.Path!, StringComparer.OrdinalIgnoreCase);
+        TreeNodeViewModel.Sync(_quickAccess.Children, found.Select(f => known.TryGetValue(f.Path, out var node)
+            ? node
+            : new TreeNodeViewModel(f.Name, f.Path, f.Icon, () => ShowHidden) { IsPinned = true }).ToList());
+    }
+
+    /// <summary>Catches up with folders made, renamed or deleted elsewhere.</summary>
+    public async Task RefreshTreeAsync(bool includeDrives)
+    {
+        foreach (var root in TreeRoots.ToList()) await root.RefreshAsync(includeDrives);
+    }
+
+    /// <summary>Updates one folder in the tree, wherever it is shown.</summary>
+    public void RefreshTreeFolder(string path)
+    {
+        foreach (var node in TreeRoots.SelectMany(r => r.Loaded()).Where(n => n.Path != null && Locations.Same(n.Path, path)).ToList())
+            _ = node.RefreshAsync();
+    }
+
+    /// <summary>Raised with a folder's path when a tab starts watching it for changes.</summary>
+    public event Action<string>? Watching;
+
+    public void OnWatching(string path) => Watching?.Invoke(path);
+
+    /// <summary>A drive is about to be ejected (or isn't after all): tabs on it stop (or resume) watching their folder.</summary>
+    public void OnDriveLeaving(string root, bool leaving)
+    {
+        foreach (var tab in Tabs.Where(t => t.CurrentPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (leaving) tab.PauseWatching();
+            else tab.ResumeWatching();
+        }
+    }
+
+    /// <summary>A drive was plugged in or removed, or changed its disc.</summary>
+    public void OnDrivesChanged()
+    {
+        _ = _thisPc?.RefreshAsync();
+        _ = RefreshPinsAsync();
+        // Tabs on a drive that's gone move to the nearest place that still exists.
+        foreach (var tab in Tabs.ToList()) _ = tab.RefreshCommand.ExecuteAsync(null);
     }
 
     // ---- Tabs --------------------------------------------------------------------------------
@@ -108,17 +188,33 @@ public partial class MainViewModel : ObservableObject
 
         int index = Tabs.IndexOf(tab);
         if (index < 0) return;
-        tab.Close();
 
         if (Tabs.Count == 1)
         {
+            // The window may have to stay open for a moment (a copy is running), so the tab stays usable.
             LastTabClosed?.Invoke(this, EventArgs.Empty);
             return;
         }
+        if (tab.SavedPath is { } closed) _closedTabs.Add((closed, index));
+        if (_closedTabs.Count > 20) _closedTabs.RemoveAt(0);
+        tab.Close();
 
         if (tab == SelectedTab) SelectedTab = Tabs[index + 1 < Tabs.Count ? index + 1 : index - 1];
         Tabs.RemoveAt(index);
         foreach (var other in Tabs.Where(t => t.OpenedInBackgroundFrom == tab)) other.OpenedInBackgroundFrom = null;
+    }
+
+    private readonly List<(string Path, int Index)> _closedTabs = [];
+
+    [RelayCommand]
+    private void ReopenTab()
+    {
+        if (_closedTabs.Count == 0) return;
+        var (path, index) = _closedTabs[^1];
+        _closedTabs.RemoveAt(_closedTabs.Count - 1);
+        var tab = AddTab(Math.Min(index, Tabs.Count));
+        tab.SetPending(path);
+        SelectedTab = tab; // which loads it
     }
 
     [RelayCommand]
@@ -147,12 +243,14 @@ public partial class MainViewModel : ObservableObject
         {
             newValue.IsSelected = true;
             newValue.OpenedInBackgroundFrom = null;
+            _ = newValue.EnsureLoadedAsync();
         }
     }
 
     partial void OnShowHiddenChanged(bool value)
     {
         foreach (var tab in Tabs) _ = tab.RefreshCommand.ExecuteAsync(null);
+        _ = RefreshTreeAsync(includeDrives: false);
     }
 
     // ---- File transfers (paste, drag and drop) ------------------------------------------------
@@ -162,20 +260,22 @@ public partial class MainViewModel : ObservableObject
     public async Task<bool> TransferAsync(IReadOnlyList<string> files, string destination, bool move)
     {
         if (files.Count == 0 || destination == Locations.ThisPc) return false;
-        bool done = false;
+        var shown = SelectedTab;
+        var selection = shown?.SelectedItems;
+        FileOperationResult? result = null;
         try
         {
             if (move)
             {
                 // Moving into the folder they're already in does nothing, like Explorer.
                 var toMove = files.Where(f => !Locations.Same(Path.GetDirectoryName(f), destination)).ToList();
-                if (toMove.Count > 0) done = await FileOperationService.MoveAsync(OwnerHandle, toMove, destination);
+                if (toMove.Count > 0) result = await FileOperationService.MoveAsync(OwnerHandle, toMove, destination);
             }
             else
             {
                 // Copying into the same folder makes "name - Copy" instead of asking to replace.
                 bool sameFolder = files.Any(f => Locations.Same(Path.GetDirectoryName(f), destination));
-                done = await FileOperationService.CopyAsync(OwnerHandle, files, destination, renameOnCollision: sameFolder);
+                result = await FileOperationService.CopyAsync(OwnerHandle, files, destination, renameOnCollision: sameFolder);
             }
         }
         catch (Exception ex)
@@ -183,11 +283,68 @@ public partial class MainViewModel : ObservableObject
             ShowError((move ? "Move" : "Copy") + " failed: " + ex.Message);
         }
 
-        // The watchers catch up on their own; refresh now so the result shows without a delay.
-        foreach (var tab in Tabs.Where(t => Locations.Same(t.CurrentPath, destination) ||
-                                            files.Any(f => Locations.Same(Path.GetDirectoryName(f), t.CurrentPath))))
+        if (result != null) RecordForUndo(move ? FileChangeKind.Move : FileChangeKind.Copy, result);
+        await RefreshFoldersAsync(files.Select(f => Path.GetDirectoryName(f)).OfType<string>().Append(destination));
+
+        // Select what arrived, unless the user has moved on to something else.
+        if (result is { Changes.Count: > 0 } && shown != null && SelectedTab == shown && Locations.Same(shown.CurrentPath, destination) &&
+            (shown.SelectedItems.Count == 0 || ReferenceEquals(shown.SelectedItems, selection)))
+            shown.SelectPaths(result.Changes.Select(c => c.After));
+        return result is { Completed: true };
+    }
+
+    /// <summary>The watchers catch up on their own; this makes a result show without a delay.</summary>
+    private async Task RefreshFoldersAsync(IEnumerable<string> folders)
+    {
+        var distinct = folders.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var folder in distinct) RefreshTreeFolder(folder);
+        foreach (var tab in Tabs.Where(t => distinct.Any(f => Locations.Same(f, t.CurrentPath))).ToList())
             await tab.RefreshCommand.ExecuteAsync(null);
-        return done;
+    }
+
+    // ---- Undo --------------------------------------------------------------------------------
+
+    private readonly UndoService _undo = new();
+
+    [ObservableProperty] private string undoText = "Undo";
+
+    public void RecordForUndo(FileChangeKind kind, FileOperationResult result) => RecordForUndo(kind, result.Changes);
+
+    public void RecordForUndo(FileChangeKind kind, IReadOnlyList<FileChange> changes)
+    {
+        _undo.Record(kind, changes);
+        UpdateUndo();
+    }
+
+    private void UpdateUndo()
+    {
+        UndoText = _undo.Description;
+        UndoCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanUndo() => _undo.CanUndo;
+
+    /// <summary>Takes back the last rename, move, copy, new item or delete to the Recycle Bin.</summary>
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private async Task UndoAsync()
+    {
+        string what = _undo.Description;
+        var shown = SelectedTab;
+        try
+        {
+            var undoing = _undo.UndoAsync(OwnerHandle);
+            UpdateUndo();
+            var (folders, restored, missing) = await undoing;
+            await RefreshFoldersAsync(folders);
+            if (restored.Count > 0 && SelectedTab == shown) shown?.SelectPaths(restored);
+            if (missing > 0)
+                ShowError($"{what}: {(missing == 1 ? "1 item is" : $"{missing:N0} items are")} no longer where {(missing == 1 ? "it was" : "they were")} left, so not everything could be undone.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(what + " failed: " + ex.Message);
+        }
+        UpdateUndo();
     }
 
     public void MarkCut(IReadOnlyCollection<string> cutPaths)

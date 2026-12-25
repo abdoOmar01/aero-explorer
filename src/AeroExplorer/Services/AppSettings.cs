@@ -22,15 +22,24 @@ public sealed class AppSettings
     public double GlassAmount { get; set; } = 0.5;
     public bool GlassBlur { get; set; }
 
+    /// <summary>Quick access folders, or null for the standard ones.</summary>
+    public List<string>? PinnedFolders { get; set; }
+    public List<FolderView>? FolderViews { get; set; }
+    public Dictionary<string, double>? ColumnWidths { get; set; }
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AeroExplorer", "settings.json");
 
-    public static AppSettings Load()
+    public static AppSettings Load() => Load(FilePath);
+
+    internal static AppSettings Load(string file)
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            if (File.Exists(file))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(file)) ?? new AppSettings();
         }
         catch
         {
@@ -39,12 +48,17 @@ public sealed class AppSettings
         return new AppSettings();
     }
 
-    public void Save()
+    public void Save() => Save(FilePath);
+
+    internal void Save(string file)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            // Written next to the real file and swapped in, so a crash can't leave half a file.
+            string temp = file + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
+            File.Move(temp, file, overwrite: true);
         }
         catch
         {

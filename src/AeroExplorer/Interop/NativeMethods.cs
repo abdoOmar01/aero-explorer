@@ -118,6 +118,24 @@ internal static class NativeMethods
     [DllImport("shell32.dll")]
     public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid rfid, uint dwFlags, IntPtr hToken, out IntPtr ppszPath);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SHQUERYRBINFO
+    {
+        public int cbSize;
+        public long i64Size;
+        public long i64NumItems;
+    }
+
+    [DllImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", CharSet = CharSet.Unicode)]
+    public static extern int SHQueryRecycleBin(string? pszRootPath, ref SHQUERYRBINFO pSHQueryRBInfo);
+
+    [DllImport("shell32.dll", EntryPoint = "SHEmptyRecycleBinW", CharSet = CharSet.Unicode)]
+    public static extern int SHEmptyRecycleBin(IntPtr hwnd, string? pszRootPath, uint dwFlags);
+
+    /// <summary>Changes every time anything is put on the clipboard.</summary>
+    [DllImport("user32.dll")]
+    public static extern uint GetClipboardSequenceNumber();
+
     // ---- Menus ----------------------------------------------------------------------------
     public const uint MF_STRING = 0x0;
     public const uint MF_CHECKED = 0x8;
@@ -192,6 +210,40 @@ internal static class NativeMethods
     // ---- DWM ------------------------------------------------------------------------------
     public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     public const int DWMWCP_ROUND = 2;
+
+    // ---- Drives coming and going --------------------------------------------------------------
+    public const int WM_DEVICECHANGE = 0x0219;
+    public const int DBT_DEVICEARRIVAL = 0x8000;
+    public const int DBT_DEVICEQUERYREMOVE = 0x8001;
+    public const int DBT_DEVICEQUERYREMOVEFAILED = 0x8002;
+    public const int DBT_DEVICEREMOVECOMPLETE = 0x8004;
+    public const int DBT_DEVTYP_HANDLE = 6;
+    public const uint FILE_READ_ATTRIBUTES = 0x80;
+    public const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000; // needed to open a folder
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DEV_BROADCAST_HANDLE
+    {
+        public int dbch_size;
+        public int dbch_devicetype;
+        public int dbch_reserved;
+        public IntPtr dbch_handle;
+        public IntPtr dbch_hdevnotify;
+        public Guid dbch_eventguid;
+        public int dbch_nameoffset;
+        public byte dbch_data;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "RegisterDeviceNotificationW", SetLastError = true)]
+    public static extern IntPtr RegisterDeviceNotification(IntPtr hRecipient, ref DEV_BROADCAST_HANDLE filter, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool UnregisterDeviceNotification(IntPtr handle);
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string fileName, uint access, System.IO.FileShare share,
+        IntPtr security, System.IO.FileMode mode, uint flags, IntPtr template);
 
     // ---- Maximizing a window that has no caption -------------------------------------------
     public const int WM_GETMINMAXINFO = 0x0024;
@@ -295,10 +347,32 @@ internal interface IShellItemImageFactory
     int GetImage(NativeSize size, SIIGBF flags, out IntPtr phbm);
 }
 
+/// <summary>Told by the shell about every item an <see cref="IFileOperation"/> handles.</summary>
+[ComImport, Guid("04b0f1a7-9490-44bc-96e1-4296a31252e2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IFileOperationProgressSink
+{
+    [PreserveSig] int StartOperations();
+    [PreserveSig] int FinishOperations(int hrResult);
+    [PreserveSig] int PreRenameItem(uint dwFlags, IShellItem psiItem, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName);
+    [PreserveSig] int PostRenameItem(uint dwFlags, IShellItem psiItem, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName, int hrRename, IShellItem? psiNewlyCreated);
+    [PreserveSig] int PreMoveItem(uint dwFlags, IShellItem psiItem, IShellItem psiDestinationFolder, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName);
+    [PreserveSig] int PostMoveItem(uint dwFlags, IShellItem psiItem, IShellItem psiDestinationFolder, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName, int hrMove, IShellItem? psiNewlyCreated);
+    [PreserveSig] int PreCopyItem(uint dwFlags, IShellItem psiItem, IShellItem psiDestinationFolder, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName);
+    [PreserveSig] int PostCopyItem(uint dwFlags, IShellItem psiItem, IShellItem psiDestinationFolder, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName, int hrCopy, IShellItem? psiNewlyCreated);
+    [PreserveSig] int PreDeleteItem(uint dwFlags, IShellItem psiItem);
+    [PreserveSig] int PostDeleteItem(uint dwFlags, IShellItem psiItem, int hrDelete, IShellItem? psiNewlyCreated);
+    [PreserveSig] int PreNewItem(uint dwFlags, IShellItem psiDestinationFolder, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName);
+    [PreserveSig] int PostNewItem(uint dwFlags, IShellItem psiDestinationFolder, [MarshalAs(UnmanagedType.LPWStr)] string? pszNewName, [MarshalAs(UnmanagedType.LPWStr)] string? pszTemplateName, uint dwFileAttributes, int hrNew, IShellItem? psiNewItem);
+    [PreserveSig] int UpdateProgress(uint iWorkTotal, uint iWorkSoFar);
+    [PreserveSig] int ResetTimer();
+    [PreserveSig] int PauseTimer();
+    [PreserveSig] int ResumeTimer();
+}
+
 [ComImport, Guid("947aab5f-0a5c-4c13-b4d6-4bf7836fc9f8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IFileOperation
 {
-    uint Advise(IntPtr pfops);
+    uint Advise(IFileOperationProgressSink pfops);
     void Unadvise(uint dwCookie);
     void SetOperationFlags(uint dwOperationFlags);
     void SetProgressMessage([MarshalAs(UnmanagedType.LPWStr)] string pszMessage);
@@ -319,6 +393,13 @@ internal interface IFileOperation
     void PerformOperations();
     [return: MarshalAs(UnmanagedType.Bool)]
     bool GetAnyOperationsAborted();
+}
+
+[ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IShellLinkW
+{
+    // Only the first method is used; the rest of the interface is left out.
+    [PreserveSig] int GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
 }
 
 [ComImport, Guid("000214E6-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

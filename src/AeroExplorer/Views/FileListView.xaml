@@ -11,6 +11,25 @@
             <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick"/>
         </Style>
 
+        <!-- The rename box only exists while renaming: one hidden in every row made the list slow. -->
+        <DataTemplate x:Key="RenameBox">
+            <TextBox Style="{StaticResource RenameTextBox}"
+                     Loaded="OnRenameBoxLoaded" PreviewKeyDown="OnRenameKeyDown" LostKeyboardFocus="OnRenameLostFocus"/>
+        </DataTemplate>
+        <DataTemplate x:Key="RenameBoxWrapped">
+            <TextBox Style="{StaticResource RenameTextBox}" TextAlignment="Center" TextWrapping="Wrap"
+                     Loaded="OnRenameBoxLoaded" PreviewKeyDown="OnRenameKeyDown" LostKeyboardFocus="OnRenameLostFocus"/>
+        </DataTemplate>
+        <Style x:Key="RenameHost" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                    <Setter Property="Content" Value="{Binding}"/>
+                    <Setter Property="ContentTemplate" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <DataTemplate x:Key="NameCell">
             <Grid Margin="-2,0,0,0">
                 <Grid.ColumnDefinitions>
@@ -21,11 +40,7 @@
                        RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
-                <TextBox Grid.Column="1" Style="{StaticResource RenameTextBox}" Margin="-2,0,0,0"
-                         Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
-                         IsVisibleChanged="OnRenameBoxVisibleChanged"
-                         PreviewKeyDown="OnRenameKeyDown"
-                         LostKeyboardFocus="OnRenameLostFocus"/>
+                <ContentControl Grid.Column="1" Style="{StaticResource RenameHost}" Tag="{StaticResource RenameBox}" Margin="-2,0,0,0"/>
             </Grid>
         </DataTemplate>
 
@@ -45,40 +60,37 @@
                 <Grid Margin="0,4,0,0">
                     <TextBlock Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                MaxHeight="32" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
-                    <TextBox Style="{StaticResource RenameTextBox}" TextAlignment="Center" TextWrapping="Wrap"
-                             Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
-                             IsVisibleChanged="OnRenameBoxVisibleChanged"
-                             PreviewKeyDown="OnRenameKeyDown"
-                             LostKeyboardFocus="OnRenameLostFocus"/>
+                    <ContentControl Style="{StaticResource RenameHost}" Tag="{StaticResource RenameBoxWrapped}"/>
                 </Grid>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
-        <ListView x:Name="DetailsList" ItemsSource="{Binding Items}"
+        <!-- Only the list being shown is given items (see BindActiveList). -->
+        <controls:SelectableListView x:Name="DetailsList"
                   Style="{StaticResource AeroListView}" ItemContainerStyle="{StaticResource DetailsItem}"
                   VirtualizingPanel.ScrollUnit="Pixel" IsTextSearchEnabled="False"
                   Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=Details}"
                   SelectionChanged="OnSelectionChanged" KeyDown="OnListKeyDown">
-            <ListView.View>
+            <controls:SelectableListView.View>
                 <GridView ColumnHeaderContainerStyle="{StaticResource AeroColumnHeader}">
                     <GridViewColumn x:Name="NameColumn" Header="Name" Width="330" CellTemplate="{StaticResource NameCell}"/>
                     <GridViewColumn x:Name="ModifiedColumn" Header="Date modified" Width="150" DisplayMemberBinding="{Binding ModifiedText}"/>
                     <GridViewColumn x:Name="TypeColumn" Header="Type" Width="170" DisplayMemberBinding="{Binding TypeName}"/>
                     <GridViewColumn x:Name="SizeColumn" Header="Size" Width="150" CellTemplate="{StaticResource SizeCell}"/>
                 </GridView>
-            </ListView.View>
-        </ListView>
+            </controls:SelectableListView.View>
+        </controls:SelectableListView>
 
-        <ListView x:Name="IconsList" ItemsSource="{Binding Items}"
+        <controls:SelectableListView x:Name="IconsList"
                   Style="{StaticResource AeroListView}" ItemTemplate="{StaticResource TileTemplate}"
                   IsTextSearchEnabled="False"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                   Padding="4"
                   Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=LargeIcons}"
                   SelectionChanged="OnSelectionChanged" KeyDown="OnListKeyDown">
-            <ListView.ItemContainerStyle>
+            <controls:SelectableListView.ItemContainerStyle>
                 <!-- Search results from subfolders show where they are when hovered. -->
                 <Style TargetType="ListViewItem" BasedOn="{StaticResource TileItem}">
                     <Setter Property="ToolTip" Value="{Binding FullPath}"/>
@@ -89,13 +101,13 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </ListView.ItemContainerStyle>
-            <ListView.ItemsPanel>
+            </controls:SelectableListView.ItemContainerStyle>
+            <controls:SelectableListView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <controls:VirtualizingWrapPanel ItemWidth="112" ItemHeight="132"/>
                 </ItemsPanelTemplate>
-            </ListView.ItemsPanel>
-        </ListView>
+            </controls:SelectableListView.ItemsPanel>
+        </controls:SelectableListView>
 
         <!-- Rubber-band selection rectangle -->
         <Canvas x:Name="MarqueeLayer" IsHitTestVisible="False" ClipToBounds="True">

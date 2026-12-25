@@ -85,7 +85,9 @@ public static class Locations
             if (input.Equals(name, StringComparison.OrdinalIgnoreCase)) return Normalize(path);
         }
 
-        input = Environment.ExpandEnvironmentVariables(input);
+        // A folder can really be called "%NAME%"; only expand it when it isn't one.
+        if (input.Contains('%') && !(Path.IsPathFullyQualified(input) && Directory.Exists(input)))
+            input = Environment.ExpandEnvironmentVariables(input);
         if (input == "~" || input.StartsWith("~\\") || input.StartsWith("~/"))
         {
             input = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + input[1..];
@@ -98,6 +100,41 @@ public static class Locations
         {
             if (!Path.IsPathRooted(input)) return null;
             return Normalize(Path.GetFullPath(input));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// A folder or file named on the command line: relative to <paramref name="workingFolder"/> if it
+    /// exists there, otherwise anything the address bar would understand.
+    /// </summary>
+    public static string ResolveArgument(string argument, string workingFolder)
+    {
+        argument = argument.Trim().Trim('"');
+        try
+        {
+            string full = Path.GetFullPath(argument, workingFolder);
+            if (argument.Length > 0 && !(argument.Length == 2 && argument[1] == ':') && (Directory.Exists(full) || File.Exists(full)))
+                return Normalize(full);
+        }
+        catch (ArgumentException)
+        {
+            // Not a path; it may still be a name like "This PC".
+        }
+        return Resolve(argument) ?? argument;
+    }
+
+    /// <summary>A real path (not something typed) in normalized form, or null if it isn't one.</summary>
+    public static string? FromPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        if (path == ThisPc) return ThisPc;
+        try
+        {
+            return Path.IsPathFullyQualified(path) ? Normalize(Path.GetFullPath(path)) : null;
         }
         catch
         {

@@ -72,7 +72,15 @@ public static class ShellIconService
     /// <summary>Localized display name, e.g. "Local Disk (C:)" for C:\ or "Downloads".</summary>
     public static string? GetDisplayName(string path)
     {
-        if (DisplayNames.TryGetValue(path, out var cached)) return cached;
+        return DisplayNames.TryGetValue(path, out var cached) ? cached : RefreshDisplayName(path);
+    }
+
+    /// <summary>
+    /// Asks Windows for the name again (a drive can be renamed, or its letter reused by another one).
+    /// Can be slow for drives; <see cref="GetDisplayName"/> then returns the new name at once.
+    /// </summary>
+    public static string? RefreshDisplayName(string path)
+    {
         var info = new SHFILEINFO();
         IntPtr ok = SHGetFileInfo(path, 0, ref info, (uint)Marshal.SizeOf<SHFILEINFO>(), SHGFI_DISPLAYNAME);
         if (ok == IntPtr.Zero || string.IsNullOrEmpty(info.szDisplayName)) return null;
@@ -137,7 +145,7 @@ public static class ShellIconService
         {
             SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out comObject);
             var factory = (IShellItemImageFactory)comObject;
-            int hr = factory.GetImage(new NativeSize(pixelSize, pixelSize), SIIGBF.ResizeToFit | SIIGBF.BiggerSizeOk, out IntPtr hBitmap);
+            int hr = factory.GetImage(new NativeSize(pixelSize, pixelSize), SIIGBF.ResizeToFit, out IntPtr hBitmap);
             if (hr != 0 || hBitmap == IntPtr.Zero) return null;
             try
             {

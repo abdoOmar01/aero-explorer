@@ -190,6 +190,18 @@ public partial class FileListView
         _batchSelecting = true;
         try
         {
+            var selected = list.SelectedItems.Cast<FileItemViewModel>().ToHashSet();
+            int changes = selected.Count(i => !desired.Contains(i)) + desired.Count(i => !selected.Contains(i));
+            if (desired.Count == list.Items.Count && changes > 0)
+            {
+                list.SelectAll();
+                return;
+            }
+            if (changes > 100 && list is SelectableListView all)
+            {
+                all.ReplaceSelection(desired);
+                return;
+            }
             foreach (var item in list.SelectedItems.Cast<FileItemViewModel>().Where(i => !desired.Contains(i)).ToList())
                 list.SelectedItems.Remove(item);
             var already = list.SelectedItems.Cast<FileItemViewModel>().ToHashSet();
@@ -201,8 +213,8 @@ public partial class FileListView
         finally
         {
             _batchSelecting = false;
+            PushSelectionToViewModel();
         }
-        PushSelectionToViewModel();
     }
 
     // ---- Drag source -------------------------------------------------------------------------

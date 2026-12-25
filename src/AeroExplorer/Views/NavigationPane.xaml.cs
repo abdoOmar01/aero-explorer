@@ -80,7 +80,7 @@ public partial class NavigationPane : UserControl
     {
         foreach (var node in nodes)
         {
-            if (node.IsNavigable && !node.IsPlaceholder) yield return node;
+            if ((node.IsNavigable || node.IsRecycleBin) && !node.IsPlaceholder) yield return node;
             if (node.IsExpanded)
                 foreach (var child in VisibleNodes(node.Children)) yield return child;
         }
@@ -123,6 +123,15 @@ public partial class NavigationPane : UserControl
     private void OnNodeDragOver(object sender, DragEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not TreeNodeViewModel node) return;
+        if (node.IsGroup)
+        {
+            // Dropping folders on "Quick access" pins them; the folders themselves stay where they are.
+            bool canPin = FoldersToPin(e).Count > 0;
+            e.Effects = canPin ? DragDropEffects.Link & e.AllowedEffects : DragDropEffects.None;
+            e.Handled = true;
+            SetDropNode(node, highlight: e.Effects != DragDropEffects.None);
+            return;
+        }
         var effect = FileDrop.Preview(e, DropFolder(node));
         SetDropNode(node, highlight: effect != DragDropEffects.None);
     }
@@ -132,9 +141,19 @@ public partial class NavigationPane : UserControl
     private void OnNodeDrop(object sender, DragEventArgs e)
     {
         SetDropNode(null, false);
-        if ((sender as FrameworkElement)?.DataContext is TreeNodeViewModel node && Vm != null)
+        if ((sender as FrameworkElement)?.DataContext is not TreeNodeViewModel node || Vm == null) return;
+        if (node.IsGroup)
+        {
+            Vm.Pins.Pin(FoldersToPin(e));
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+        }
+        else
             FileDrop.Drop(Vm, e, DropFolder(node));
     }
+
+    private static List<string> FoldersToPin(DragEventArgs e) =>
+        FileDrop.GetFiles(e.Data)?.Where(System.IO.Directory.Exists).ToList() ?? [];
 
     private void SetDropNode(TreeNodeViewModel? node, bool highlight)
     {
@@ -150,7 +169,11 @@ public partial class NavigationPane : UserControl
 
     private void Activate(TreeNodeViewModel node)
     {
-        if (node.IsGroup)
+        if (node.IsRecycleBin)
+        {
+            if (Vm != null) ContextMenuBuilder.OpenRecycleBin(Vm);
+        }
+        else if (node.IsGroup)
             node.IsExpanded = !node.IsExpanded;
         else if (node.IsNavigable && !node.IsPlaceholder && Vm?.SelectedTab is { } tab)
             _ = tab.NavigateAsync(node.Path!);

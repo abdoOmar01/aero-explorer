@@ -19,8 +19,8 @@
 ![AeroExplorer searching every subfolder of a folder, shown as Large icons with thumbnails](docs/screenshot-search.png)
 
 It isn't a skin over a toy file browser: AeroExplorer uses the real Windows shell for icons, thumbnails,
-the right-click menu and copy/move/delete, so you get native progress and conflict dialogs, the Recycle Bin
-and Explorer's undo, all wrapped in Aero styling.
+the right-click menu and copy/move/delete, so you get native progress and conflict dialogs and the Recycle Bin,
+all wrapped in Aero styling.
 
 ## Screenshots
 
@@ -61,6 +61,17 @@ dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each fold
   Desktop, Downloads, Documents, Pictures, Music and Videos. Windows' own icons are left untouched.
 - **Tabs** in the title bar. Middle-click a folder (or use "Open in new tab") to open it in a background tab;
   middle-click a tab to close it. Open tabs are restored next time.
+- **Undo** (Ctrl+Z) for renames, moves, copies, new items and files sent to the Recycle Bin. Undoing a copy
+  sends the copies to the Recycle Bin. Replaced files, permanent deletes and commands from the Windows menu
+  can't be undone here.
+- **New files** from the toolbar or the right-click menu: text documents and the types Windows' own New menu
+  offers.
+- **Quick access**: pin folders from the right-click menu or by dropping them on the heading, then move them up
+  or down. They're the app's own list; Windows Explorer's isn't changed.
+- **Remembers how you look at each folder**: view and sort order for the 500 folders used most recently.
+- **Stays up to date**: drives appear and disappear as they're plugged in and removed, and folders made by
+  other programs show up in the list and the tree.
+- **Recycle Bin** in the sidebar opens in Windows Explorer; right-click it to empty it.
 - **Drag and drop** between the file list, folders, the navigation tree, the address bar segments and tabs
   (hover a tab to switch to it), and to/from Windows Explorer and the desktop. Same drive moves, another
   drive copies; hold Ctrl to copy or Shift to move.
@@ -68,7 +79,8 @@ dotnet run --project src/AeroExplorer -- "C:\Users" "D:\Projects"    # each fold
   hold Ctrl to add to the selection. The list scrolls when you reach the edge.
 - **Search in subfolders**: typing in the search box filters the folder at once, then also searches every
   subfolder below it. Matches from subfolders show their folder (a Folder column in Details, the full path
-  as a tooltip in Large icons), and "Open file location" jumps to them. Esc clears the search.
+  as a tooltip in Large icons), and "Open file location" jumps to them. `*` and `?` work as wildcards
+  (`*.txt`, `report?.pdf`). Esc clears the search.
 - **Type to select**: type the start of a name in the file list or the navigation tree to jump to it;
   type the same letter again to step through the names starting with it.
 - **Aero context menus** with Open in new tab, Open with, Copy as path, Properties and more.
@@ -92,13 +104,14 @@ Builds a Release copy into `%LocalAppData%\Programs\AeroExplorer` and adds an **
 shortcut. Run it again after changing the code to update the installed copy (close the app first).
 Remove it with `scripts\install.ps1 -Uninstall`. It needs the .NET 10 Desktop Runtime, which the SDK includes.
 
-Settings (window size, open tabs, view, hidden items, glass) are stored in `%AppData%\AeroExplorer\settings.json`.
+Settings (window size, open tabs, views, pinned folders, hidden items, glass) are stored in
+`%AppData%\AeroExplorer\settings.json`. Unexpected errors are logged to `%LocalAppData%\AeroExplorer\errors.log`.
 
 ## Keyboard
 
 | Keys | Action |
 | --- | --- |
-| Alt+Left / Alt+Right / Backspace | Back / Forward / Back |
+| Alt+Left / Alt+Right / Backspace | Back / Forward / Back (the side buttons of a mouse work too) |
 | Alt+Up | Up one level |
 | Enter | Open selected item |
 | F5 | Refresh |
@@ -107,11 +120,12 @@ Settings (window size, open tabs, view, hidden items, glass) are stored in `%App
 | Type a name | Jump to it in the list or tree |
 | Ctrl+C / Ctrl+X / Ctrl+V | Copy / Cut / Paste (works with Windows Explorer too) |
 | Del / Shift+Del | Delete to Recycle Bin / delete permanently |
+| Ctrl+Z | Undo |
 | F2 | Rename |
 | Ctrl+Shift+N | New folder |
 | Shift+F10, Menu key | Context menu |
 | Alt+Enter | Properties |
-| Ctrl+T / Ctrl+W | New tab / close tab |
+| Ctrl+T / Ctrl+W / Ctrl+Shift+T | New tab / close tab / reopen closed tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+1 to Ctrl+8, Ctrl+9 | Go to tab 1 to 8, last tab |
 
